@@ -508,7 +508,7 @@
   // 音を止めて画面を閉じる。ブラウザが閉じさせないときは、終了の画面を出す。ログインと対局の続きは残る
   async function quit() {
     g = null; pending = null; VOICE.stop(); BGM.play(null); try { SOUND.context().suspend(); } catch { }
-    window.close(); await sleep(400);
+    await ACCOUNT.release(); window.close(); await sleep(400);
     await modal(`<h2>終了しました</h2><p>音楽と対局を止めました。このタブ（ウィンドウ）は閉じて大丈夫です。</p><p>ログインしたままなので、次に開くとすぐに遊べます。</p><button type="button" class="go" data-go="again">もう一度遊ぶ</button>`);
     location.reload(); await new Promise(() => { });
   }
@@ -828,7 +828,7 @@
     }
   }
   new ResizeObserver(layout).observe($('app'));
-  ACCOUNT.onChange = () => { if ($('acBtn')) $('acBtn').textContent = ACCOUNT.label(); };
+  ACCOUNT.onChange = () => { if ($('acBtn')) $('acBtn').innerHTML = ACCOUNT.label(); };
   layout(); home(); STATS.connect(); STUDY.connect();
   window.KEMONO = { get g() { return g; }, get pending() { return pending; }, answer, start, layout };
 }
