@@ -31,27 +31,26 @@ const ACCOUNT = (() => {
   // 入れ替えたデータを、各画面に読み直させる
   const refresh = () => { for (const m of [LOG, TUTOR, STATS, STUDY]) m.reload(); onChange(); };
   // ---- 1台だけで遊ぶ ----
-  // 使っている端末は20秒ごとに印を付ける。別の端末に切り替わったら、対局を止めて知らせる
-  const DEV = 'kacct-device', AWAY = 'kacct-away';
-  const ss = (v) => { try { if (v === undefined) return sessionStorage.getItem(AWAY) === '1'; v ? sessionStorage.setItem(AWAY, '1') : sessionStorage.removeItem(AWAY); } catch { } return false; };
+  // 先に使っている端末を優先する。使っている端末は20秒ごとに印を付け、70秒とぎれるか、終了すると、別の端末で使える
+  const DEV = 'kacct-device';
   const device = () => { let d = ls.get(DEV); if (!/^[0-9a-f]{32}$/.test(d || '')) { d = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); ls.set(DEV, d); } return d; };
   let failed = null; // 最後に失敗した理由
-  async function claim(take) { // 'ok' / 'other' / ''(通信できない、または準備前。遊べるままにする)
+  async function claim(slow) { // 'ok' / 'other' / ''(通信できない、または準備前。遊べるままにする)
     if (!user) return '';
-    try { const { data, error } = await Promise.race([sb.rpc('use_device', { dev: device(), take: !!take }), new Promise(r => setTimeout(r, take ? 12000 : 6000, { error: { message: 'timeout' } }))]); failed = error || null; return error ? '' : data === 'other' ? 'other' : 'ok'; } catch (e) { failed = e; return ''; }
+    try { const { data, error } = await Promise.race([sb.rpc('use_device', { dev: device(), take: false }), new Promise(r => setTimeout(r, slow ? 12000 : 6000, { error: { message: 'timeout' } }))]); failed = error || null; return error ? '' : data === 'other' ? 'other' : 'ok'; } catch (e) { failed = e; return ''; }
   }
   const release = async () => { left = true; clearInterval(watch); if (user && !away) try { await Promise.race([sb.rpc('leave_device', { dev: device() }), new Promise(r => setTimeout(r, 1500))]); } catch { } };
   function guard() {
     left = false; clearInterval(watch);
-    const look = async () => { if (!user || away || left || document.hidden) return; if (await claim() === 'other' && user && !away) { away = true; ss(true); clearInterval(watch);
-      document.body.insertAdjacentHTML('beforeend', '<div class="acstop" role="alert">別の端末に切り替わりました</div>'); try { VOICE.stop(); BGM.play(null); } catch { }
+    const look = async () => { if (!user || away || left || document.hidden) return; if (await claim() === 'other' && user && !away) { away = true; clearInterval(watch);
+      document.body.insertAdjacentHTML('beforeend', '<div class="acstop" role="alert">別の端末で使用中です</div>'); try { VOICE.stop(); BGM.play(null); } catch { }
       location.reload(); } };
     watch = setInterval(look, 20000);
     if (!guard.on) { guard.on = true; document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); }
   }
-  async function enterDevice() { away = ss() || await claim() === 'other'; if (!away) guard(); }
+  async function enterDevice() { away = await claim() === 'other'; if (!away) guard(); }
 
-  function signedOut(erase) { clearInterval(watch); away = false; ss(false); user = null; pid = ''; name = ''; ls.del('kacct-pid'); ls.del('kacct-name'); erase ? wipe() : leave(); refresh(); }
+  function signedOut(erase) { clearInterval(watch); away = false; user = null; pid = ''; name = ''; ls.del('kacct-pid'); ls.del('kacct-name'); erase ? wipe() : leave(); refresh(); }
 
   // ---- 接続 ----
   const boot = (async () => {
@@ -119,7 +118,7 @@ const ACCOUNT = (() => {
     const idCard = () => `<div class="acid"><small>あなたのID</small><b>${pid ? show(pid) : '取得しています…'}</b>${pid ? '<button type="button" data-c="copy">コピー</button>' : ''}</div>`;
     const nameForm = go => `<form id="acName" novalidate><label for="acNm">ユーザー名（12文字まで）</label><input id="acNm" type="text" autocomplete="nickname" maxlength="24" value="${esc(name)}" placeholder="例: 七福太郎">${m()}<button class="go" ${off()}>${busy ? '保存しています…' : go}</button></form>`;
     const V = {
-      away: () => `<h2>別の端末で使用中です</h2><p>同じアカウントで遊べるのは、1台だけです。この端末で遊ぶと、もう一方の端末は止まります。</p><p class="note">もう一方の端末で途中だった対局は、その端末の中に残り、次はその局の最初から再開できます。</p>${m()}<button type="button" class="go" data-c="take" ${off()}>${busy ? '切り替えています…' : 'この端末で遊ぶ'}</button><button type="button" class="go sub" data-c="out" ${off()}>ログアウト</button>`,
+      away: () => `<h2>別の端末で使用中です</h2><p>同じアカウントを、別の端末で使っています。その端末を終了するまで、この端末では利用できません。</p><p><b>使用中の端末で</b>「アプリを終了する」を押してから、下のボタンを押してください。ログアウトする必要はありません。</p><p class="note">「アプリを終了する」は、最初の画面の一番下にあります。終了せずに画面を閉じたときは、1分ほど待つと使えます。</p>${m()}<button type="button" class="go" data-c="retry" ${off()}>${busy ? '確認しています…' : 'もう一度確認する'}</button><button type="button" class="go sub" data-c="out" ${off()}>ログアウト</button>`,
       none: () => `<h2>ログイン</h2><p>ログイン機能の設定がまだ終わっていません。ログインしなくても、対局と学習はすべて使えます。</p><button type="button" class="go" data-go="ok">閉じる</button>`,
       mail: () => `<h2>ログイン・新規登録</h2><p>メールアドレスに、ログイン用のコードを送ります。初めての人は、コードを入力すると登録が完了し、12桁のIDが自動で発行されます。パスワードはありません。</p>
         <form id="acForm" novalidate><label for="acMail">メールアドレス</label><input id="acMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" value="${esc(p ? p.mail : '')}">${m()}<button class="go" ${off()}>${busy ? '送っています…' : 'コードを送る'}</button></form>
@@ -166,16 +165,17 @@ const ACCOUNT = (() => {
       paint();
     }
     async function act(c) {
-      if (c === 'take') {
+      if (c === 'retry') {
         busy = true; msg = ''; paint(); let ok = user ? await claim(true) : '';
-        if (ok !== 'ok' && user) { // ログインの期限が切れていることがあるので、更新してからもう一度
+        if (!ok && user) { // ログインの期限が切れていることがあるので、更新してからもう一度
           try { const { error } = await Promise.race([sb.auth.refreshSession(), new Promise(r => setTimeout(r, 8000, {}))]); if (error && error.name !== 'AuthRetryableFetchError' && user) signedOut(); } catch { }
           if (user) ok = await claim(true);
         }
         busy = false;
         if (!user) { step = 'mail'; p = null; msg = 'ログインの期限が切れていました。もう一度ログインしてください。'; return paint(true); }
-        if (ok !== 'ok') { msg = '切り替えられませんでした。' + (failed && failed.message === 'timeout' ? '通信に時間がかかっています。もう一度お試しください。' : why(failed)); return paint(); }
-        away = false; ss(false); guard(); document.querySelector('#acBody').insertAdjacentHTML('beforeend', '<button type="button" data-go="ok" id="acGo" hidden></button>'); $('acGo').click();
+        if (ok === 'other') { msg = 'まだ、別の端末で使用中です。'; return paint(); }
+        if (!ok) { msg = '確認できませんでした。' + (failed && failed.message === 'timeout' ? '通信に時間がかかっています。もう一度お試しください。' : why(failed)); return paint(); }
+        away = false; guard(); document.querySelector('#acBody').insertAdjacentHTML('beforeend', '<button type="button" data-go="ok" id="acGo" hidden></button>'); $('acGo').click();
       }
       else if (c === 'copy') { try { await navigator.clipboard.writeText(pid); event2('コピーしました'); } catch { event2('コピーできませんでした'); } }
       else if (c === 'back') { step = 'mail'; msg = ''; paint(true); }
