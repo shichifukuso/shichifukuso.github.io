@@ -1,4 +1,5 @@
-{
+// 古い Safari(15〜16)は、外側がただの { } だと中の変数を見失うことがあるため、関数で包む
+(() => {
   const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('kemono-' + k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem('kemono-' + k) : localStorage.setItem('kemono-' + k, JSON.stringify(v)); } catch { } } };
   const cfg = Object.assign({ rounds: '4', level: '1', timer: '0', speed: '1', sound: '1', fx: '1', adv: '0', skTable: 'tavern', skBack: 'crest', skFace: 'ivory', skArt: 'photo', skDim: '1', tint: '1', rpOpen: '1', yomi: '0', yomiOff: '', me: 'hero', foes: 'mage,warrior,dragon', bgm: 'auto', bgmv: '1', voice: '1', ver: 2 }, migrate(store.get('cfg')));
@@ -831,4 +832,4 @@
   ACCOUNT.onChange = () => { if ($('acBtn')) $('acBtn').innerHTML = ACCOUNT.label(); };
   layout(); home(); STATS.connect(); STUDY.connect();
   window.KEMONO = { get g() { return g; }, get pending() { return pending; }, answer, start, layout };
-}
+})();
