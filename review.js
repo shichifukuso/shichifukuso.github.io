@@ -75,5 +75,5 @@ const REVIEW = (() => {
     if (!l.length) l.push(MJ.shanten(c, 0) >= 5 ? '手が遠いので、安全な牌も残しながら進める' : '鳴かずに進め、リーチをねらう');
     return { list: l.slice(0, 2), dora: nd };
   }
-  return { run, PATS, THEMES };
+  return { run, PATS, THEMES, pattern };
 })();

@@ -222,7 +222,20 @@
     }
     const risk = d => d === null ? '' : d < 1 ? '<em class="r0">安全</em>' : d < 5 ? '<em class="r1">やや安全</em>' : d < 9 ? '<em class="r2">注意</em>' : '<em class="r3">危険</em>';
     box.innerHTML = `<p><b>おすすめ ${head}</b>${why ? `<span>${why}</span>` : ''}${did ? `<span class="did">実際: ${didText(did)}</span>` : ''}</p>` + (a.cands.length ? `<div class="cs">${a.cands.map(c => `<div>${tile(c.t)}<span>${c.s === 0 ? '聴牌' : c.s + '向聴'}<br>${c.kinds}種${c.uke}枚${risk(c.d)}</span></div>`).join('')}</div>` : '');
+    if (did && COACH.on()) { box.insertAdjacentHTML('beforeend', '<button type="button" id="coachBtn">Claudeの解説</button>'); $('coachBtn').onclick = coachBox; }
     box.hidden = false;
+  }
+  // ---- Claudeの解説 ----
+  async function coachBox() {
+    const me = rp, s = me.steps[me.k], id = `${me.rec.id}/${me.n}/${me.k}`; if (!$('modal').hidden) return; play(false); snd('click');
+    const say = (t, note = '') => { const e = $('coachBody'); if (e) e.innerHTML = t.split(/\n+/).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('') + (note ? `<p class="note">${esc(note)}</p>` : ''); };
+    const WARN = 'Claudeの説明は、間違うことがあります。数字はアプリのAIが計算したものです。', p = modal(`<h2>Claudeの解説</h2><p class="note">${handName(me.rec.hands[me.n].s)} ${s.turn}巡目　実際: ${didText(s.did)}</p><div id="coachBody" role="status"><p>考えています…</p></div><button type="button" class="go" data-go="ok">閉じる</button>`);
+    const old = COACH.saved(id);
+    if (old) say(old, WARN); else {
+      let r; try { const v = await BRAIN.grade(s.g, 0, s.ask, s.did), pat = v.loss !== null && v.loss >= 100 ? REVIEW.pattern(v.cmp, v, s.did) : null; r = await COACH.ask(id, COACH.facts(s, v, pat)); } catch { r = { error: 'この場面は説明できませんでした。' }; }
+      r.text ? say(r.text, `${WARN}${Number.isFinite(r.left) ? `　今日はあと${r.left}回使えます。` : ''}`) : say(r.error);
+    }
+    await p;
   }
   const advise = () => {
     const me = pending; if (!me) return;

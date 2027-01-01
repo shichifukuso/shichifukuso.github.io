@@ -410,3 +410,5 @@ html,body,body *{touch-action:manipulation}
 @media(max-height:760px){#yomi .yr i,#yomi .yr .yt{display:none}#yomi .yr{padding:2px 0 4px}}
 @media(max-width:560px){.replay #info .kd{display:none}}
 @media(min-width:1000px) and (max-height:760px){.replay #app:not(.broad) #yomi{max-height:calc(100vh - 385px)}}
+/* Claudeの解説 */
+#coachBtn{display:block;width:100%;min-height:44px;margin-top:8px;border-radius:10px;background:#f6d58a;color:#241624;font:inherit;font-weight:700;pointer-events:auto}#coachBody p{line-height:1.9}#coachBody .note{line-height:1.6}

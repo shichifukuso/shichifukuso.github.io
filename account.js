@@ -116,6 +116,12 @@ const ACCOUNT = (() => {
       async get(id) { const { data, error } = await sb.from('records').select('data').eq('kind', 'log').eq('id', id).maybeSingle(); if (error) throw error; same(); return data && data.data; }
     };
   }
+  // サーバー側のプログラム(Edge Functions)を、ログインした本人として呼ぶ
+  async function call(name, body) {
+    const { data } = await sb.auth.getSession(); if (!data.session) return { status: 401, data: { error: 'login' } };
+    const r = await fetch(`${SITE.url}/functions/v1/${name}`, { method: 'POST', headers: { apikey: SITE.key, authorization: `Bearer ${data.session.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: r.status, data: await r.json().catch(() => null) };
+  }
   if (!window.claude) window.claude = {
     async use(name) {
       await boot; if (!user) return null;
@@ -261,5 +267,5 @@ const ACCOUNT = (() => {
     while (!user || away || dup) await open(ui);
   }
   const safe = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  return { open, gate, logs, get name() { return user ? name : ''; }, release: () => { dropTab(); return release(); }, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
+  return { open, gate, logs, call, get name() { return user ? name : ''; }, release: () => { dropTab(); return release(); }, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
 })();
