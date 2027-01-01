@@ -106,6 +106,16 @@ const ACCOUNT = (() => {
     doc: id => ({ async set(d) { same(); const { error } = await sb.from('records').upsert({ user_id: uid, kind, id, at: d.at, data: d }, { onConflict: 'user_id,kind,id' }); if (error) throw error; } }),
     orderBy: () => ({ limit: n => ({ async get() { const { data, error } = await sb.from('records').select('id,data').eq('kind', kind).order('at', { ascending: false }).limit(n); if (error) throw error; same(); return { docs: data.map(r => ({ id: r.id, data: () => r.data })) }; } }) })
   });
+  // 牌譜の保存先。見出しだけの一覧と、1対局の中身を分けて読む
+  async function logs() {
+    await boot; if (!user) return null;
+    const uid = user.id, same = () => { if (!user || user.id !== uid) throw Error('account changed'); };
+    return {
+      async put(r) { same(); const { error } = await sb.from('records').upsert({ user_id: uid, kind: 'log', id: r.id, at: r.at, data: r }, { onConflict: 'user_id,kind,id' }); if (error) throw error; },
+      async page(before, n) { const { data, error } = await sb.from('records').select('id,at,rounds:data->rounds,level:data->level,cast:data->cast,final:data->final,n:data->n').eq('kind', 'log').lt('at', before).order('at', { ascending: false }).limit(n); if (error) throw error; same(); return data; },
+      async get(id) { const { data, error } = await sb.from('records').select('data').eq('kind', 'log').eq('id', id).maybeSingle(); if (error) throw error; same(); return data && data.data; }
+    };
+  }
   if (!window.claude) window.claude = {
     async use(name) {
       await boot; if (!user) return null;
@@ -158,9 +168,9 @@ const ACCOUNT = (() => {
         <p class="note">届かないときは、迷惑メールのフォルダも確認してください。</p><div class="two"><button type="button" class="go sub" data-c="again" id="acAgain">コードを送り直す</button><button type="button" class="go sub" data-c="back">アドレスを変える</button></div>`,
       done: () => `<h2>ログインしました</h2>${idCard()}${name ? `<p>ようこそ、<b>${esc(name)}</b>さん。</p>` : nameForm('この名前に決める')}<p>IDはいつでも、最初の画面から確認できます。次回からも、同じメールアドレスに届くコードでログインします。</p><button type="button" class="go" data-go="ok">${name ? 'はじめる' : 'あとで決めて、はじめる'}</button>`,
       bye: () => `<h2>退会しました</h2><p>登録していた情報と記録を消しました。もう一度遊ぶときは、新しく登録してください。</p><button type="button" class="go" data-go="ok">閉じる</button>`,
-      me: () => `<h2>アカウント</h2>${idCard()}<p>${esc(user.email || '')}</p>${nameForm('名前を保存')}<p class="note">戦績と学習履歴は、同じアカウントでログインしたほかの端末でも見られます。牌譜と着せ替えなどの設定は、この端末だけに残ります。</p>
+      me: () => `<h2>アカウント</h2>${idCard()}<p>${esc(user.email || '')}</p>${nameForm('名前を保存')}<p class="note">${LOG.state === 'synced' ? '戦績、学習履歴、牌譜は、同じアカウントでログインしたほかの端末でも見られます。着せ替えなどの設定は、この端末だけに残ります。' : '戦績と学習履歴は、同じアカウントでログインしたほかの端末でも見られます。牌譜と着せ替えなどの設定は、この端末だけに残ります。'}</p>
         <button type="button" class="go" data-go="ok">閉じる</button><button type="button" class="go sub" data-c="out" ${off()}>ログアウト</button>
-        ${sure ? `<div class="stk"><b>本当に退会しますか？</b><br>ID、戦績、学習履歴と、この端末の牌譜がすべて消え、元に戻せません。<button type="button" class="go" data-c="kill" ${off()}>${busy ? '消しています…' : 'すべて消して退会する'}</button><button type="button" class="go sub" data-c="keep">やめる</button></div>` : '<button type="button" class="aclink" data-c="ask">退会する</button>'}`
+        ${sure ? `<div class="stk"><b>本当に退会しますか？</b><br>ID、戦績、学習履歴、牌譜がすべて消え、元に戻せません。<button type="button" class="go" data-c="kill" ${off()}>${busy ? '消しています…' : 'すべて消して退会する'}</button><button type="button" class="go sub" data-c="keep">やめる</button></div>` : '<button type="button" class="aclink" data-c="ask">退会する</button>'}`
     };
     const paint = focus => {
       const b = $('acBody'); if (!b) return; const old = $('acMail') || $('acCode') || $('acNm'), v = old && old.value, id = old && old.id;
@@ -251,5 +261,5 @@ const ACCOUNT = (() => {
     while (!user || away || dup) await open(ui);
   }
   const safe = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  return { open, gate, get name() { return user ? name : ''; }, release: () => { dropTab(); return release(); }, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
+  return { open, gate, logs, get name() { return user ? name : ''; }, release: () => { dropTab(); return release(); }, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
 })();

@@ -1,7 +1,7 @@
 // 牌譜: 局ごとに「始まりの状態・牌山・全員の選択」を残し、再生するときは同じ進行をやり直して各場面を作る。画面には依存しない
 const LOG = (() => {
-  const KEY = 'kemono-log', MAX = 50;
-  let list = [];
+  const KEY = 'kemono-log', MAX = 50, PAGE = 50;
+  let list = [], col = null, state = 'local', gen = 0; // state: local / synced / error / off(保存先の準備前)
   const read = () => { list = []; try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch { } };
   read();
   // 選択を短い文字にする
@@ -15,9 +15,39 @@ const LOG = (() => {
   }
   const packWall = w => w.map(t => t.toString(36).padStart(2, '0')).join(''), openWall = s => s.match(/../g).map(x => parseInt(x, 36));
   function keep() { // 入りきらないときは古いものから消す
-    while (list.length > MAX) list.shift();
+    while (list.length > MAX) { const i = list.findIndex(r => r.up); list.splice(i < 0 ? 0 : i, 1); } // アカウントに保存済みのものから消す
     for (;;) try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { if (list.length < 2) return false; list.shift(); }
   }
+  // ---- アカウントへの保存 ----
+  let busy = Promise.resolve();
+  const push = () => busy = busy.then(async () => {
+    const c = col; if (!c || state === 'off') return;
+    let ok = true;
+    for (const r of list.filter(x => !x.up && x.hands.length)) {
+      const was = r.hands[r.hands.length - 1], fin = r.final;
+      try { const { up, ...d } = r; await c.put({ ...d, n: r.hands.length }); }
+      catch (e) {
+        if (c !== col) return;
+        if (e && e.code === '23514' && !/kind/.test(e.message || '')) { r.up = 2; continue; } // 大きすぎる1件だけは、この端末に残す
+        state = e && e.code === '23514' ? 'off' : 'error'; ok = false; break;
+      }
+      if (c !== col) return;
+      if (r.final === fin && r.hands[r.hands.length - 1] === was) r.up = 1; // 送っている間に進んだときは、次に送り直す
+    }
+    if (ok) state = 'synced';
+    keep();
+  }).catch(() => { });
+  async function connect() {
+    const my = ++gen; col = null; state = 'local';
+    const c = typeof ACCOUNT !== 'undefined' && ACCOUNT.logs ? await ACCOUNT.logs().catch(() => null) : null;
+    if (my !== gen || !c) return;
+    col = c; await push();
+  }
+  // 一覧の続きを読む。before より前の PAGE 件の見出し。通信できないときは例外
+  const page = async before => { if (!col || state === 'off') return null; const l = await col.page(before, PAGE); return { list: l, more: l.length === PAGE }; };
+  const fetchOne = async id => { const r = col && await col.get(id); return r && Array.isArray(r.hands) && r.hands.length ? r : null; };
+  if (typeof addEventListener === 'function') addEventListener('online', () => push());
+
   // 対局の記録を始める(続きからのときは前の記録に足す)
   function open(id, info) {
     const old = id && list.find(r => r.id === id);
@@ -34,9 +64,9 @@ const LOG = (() => {
         const at = rec.hands.findIndex(h => h.s.round === s.round && h.s.honba === s.honba); if (at >= 0) rec.hands.length = at;
         rec.hands.push({ s, w, a: a.join(','), e: g.scores.slice(), x: text });
         if (!list.includes(rec)) list.push(rec);
-        keep();
+        delete rec.up; keep(); push();
       },
-      finish(final) { rec.final = final.map(x => [x.p, x.score, +x.pt.toFixed(1)]); keep(); }
+      finish(final) { rec.final = final.map(x => [x.p, x.score, +x.pt.toFixed(1)]); delete rec.up; keep(); push(); }
     };
   }
   // その瞬間の写し。Game と同じ読み方ができる
@@ -69,5 +99,5 @@ const LOG = (() => {
     if (k !== a.length || g.scores.some((s, i) => s !== h.e[i])) throw Error('記録と一致しません');
     return steps;
   }
-  return { reload: read, open, expand, get list() { return list; }, get: id => list.find(r => r.id === id), enc, dec };
+  return { reload() { read(); connect(); }, connect, push, page, fetch: fetchOne, get state() { return state; }, open, expand, get list() { return list; }, get: id => list.find(r => r.id === id), enc, dec };
 })();

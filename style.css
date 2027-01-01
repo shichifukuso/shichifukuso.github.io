@@ -285,7 +285,7 @@ dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;f
 #rbar button:disabled{opacity:.35;cursor:default}#rbar #rpPlay{min-width:64px;background:var(--gold);color:#241624}
 #rpHand{height:44px;width:min(300px,24vw);padding:0 8px;border:0;border-radius:10px;background:#3b3249;color:var(--ink);font:inherit}
 #rpTurn{min-width:4.2em;text-align:center;color:var(--gold)}#rpPos{flex:0 1 240px;min-width:60px;accent-color:#f6d58a}
-.logs{display:grid;gap:8px;margin:12px 0}.logrow{display:grid;grid-template-columns:7.2em 7.5em 1fr;gap:0 10px;align-items:baseline;padding:11px 14px;border-radius:12px;background:#ead9bf;color:#2b1524;text-align:left}
+.logs{display:grid;gap:8px;margin:12px 0}.logrow{display:grid;grid-template-columns:9em 7.5em 1fr;gap:0 10px;align-items:baseline;padding:11px 14px;border-radius:12px;background:#ead9bf;color:#2b1524;text-align:left}
 .logrow strong{text-align:right;font-weight:900}.logrow small{grid-column:1/-1;font-size:13px;opacity:.75}.logrow:focus-visible{outline:3px solid #17697a}
 .did{color:var(--gold)}#hand .chose{outline:3px solid #ff9c86;outline-offset:-3px}
 @media(max-width:820px){.replay #app{height:calc(100% - 104px)}#rbar{height:104px;flex-wrap:wrap;gap:4px 8px;padding:6px}#rpHand{order:1;flex:1 1 50%;width:auto;height:40px}#rpTurn{order:2}#rpScore{order:3}#rbar .g{order:4;width:100%;justify-content:center;gap:3px}#rpPos{display:none}#rbar button{height:44px;padding:0 6px;min-width:40px}#rbar #rpPlay{min-width:52px}}

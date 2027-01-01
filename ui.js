@@ -563,12 +563,35 @@
   const handName = s => '東南西北'[(s.round >> 2) % 4] + (s.round % 4 + 1) + '局' + (s.honba ? ` ${s.honba}本場` : '');
   const resultText = r => r.type === 'win' ? r.wins.map(w => `${CAST.name(w.p)} ${w.tsumo ? 'ツモ' : 'ロン'} ${w.gain}点`).join('、') : r.reason;
   async function logBox() {
-    const l = [...LOG.list].reverse().filter(r => r.hands.length), row = r => {
-      const d = new Date(r.at), me = r.final && r.final.findIndex(x => !x[0]);
-      return `<button type="button" class="logrow" data-go="log-${esc(r.id)}"><b>${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</b><span>${r.rounds === 8 ? '半荘' : '東風'}・${LV[r.level] || ''}</span><strong>${r.final ? `${me + 1}位 ${r.final[me][1]}点` : `途中（${r.hands.length}局）`}</strong><small>${r.cast.slice(1).map(k => CAST.list[k] ? CAST.list[k].name : '').join('・')}</small></button>`;
+    let more = false, last = Infinity, note = '', wait = false, shut = false; const far = new Map(); // far: アカウントにだけある対局の見出し
+    const row = r => {
+      const d = new Date(+r.at), fin = Array.isArray(r.final) && r.final.length === 4 ? r.final : null, me = fin && fin.findIndex(x => !x[0]), y = d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '/';
+      return `<button type="button" class="logrow" data-go="log-${esc(r.id)}"><b>${y}${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</b><span>${r.rounds === 8 ? '半荘' : '東風'}・${LV[r.level] || ''}</span><strong>${fin ? `${me + 1}位 ${+fin[me][1]}点` : `途中（${r.hands ? r.hands.length : +r.n || 0}局）`}</strong><small>${(r.cast || []).slice(1).map(k => CAST.list[k] ? CAST.list[k].name : '').join('・')}</small></button>`;
     };
-    const a = await modal(`<h2>牌譜</h2>${l.length ? `<p>見たい対局を選んでください。開いた画面の「AI検討」で、損をした手をまとめて見られます。新しい50対局まで、この端末のブラウザに残ります。</p><div class="logs">${l.map(row).join('')}</div>` : '<p class="none">まだ牌譜がありません。1局打ち終わるごとに、自動で残ります。</p>'}<button type="button" class="go" data-go="ok">閉じる</button>`);
-    return a.startsWith('log-') ? LOG.get(a.slice(4)) : null;
+    const paint = () => {
+      const e = $('logBody'); if (!e || shut) return;
+      const l = [...LOG.list.filter(r => r.hands.length), ...[...far.values()].filter(r => !LOG.get(r.id))].sort((x, y) => y.at - x.at);
+      const where = LOG.state === 'synced' ? '牌譜はアカウントに保存しています。新しい1000対局まで残り、ほかの端末でも見られます。' : LOG.state === 'error' ? '今はアカウントに保存できていません。この端末には残っていて、つながったときに保存します。' : '新しい50対局まで、この端末のブラウザに残ります。';
+      e.innerHTML = l.length ? `<p>見たい対局を選んでください。開いた画面の「AI検討」で、損をした手をまとめて見られます。</p><p class="note">${where}</p><div class="logs">${l.map(row).join('')}</div>${note ? `<p class="note" role="status">${note}</p>` : ''}${more ? `<button type="button" class="go sub" id="logMore" ${wait ? 'disabled' : ''}>${wait ? '読み込んでいます…' : 'さらに前の対局を見る'}</button>` : ''}` : wait ? '<p class="none" role="status">読み込んでいます…</p>' : `<p class="none">${note || 'まだ牌譜がありません。1局打ち終わるごとに、自動で残ります。'}</p>`;
+      if ($('logMore')) $('logMore').onclick = read;
+    };
+    async function read() {
+      wait = true; note = ''; paint();
+      try { const r = await LOG.page(last === Infinity ? 9e15 : last); if (r) { for (const x of r.list) { far.set(x.id, x); last = Math.min(last, x.at); } more = r.more; } }
+      catch { note = 'アカウントの牌譜を読み込めませんでした。接続を確認して、開き直してください。'; }
+      wait = false; paint();
+    }
+    const p = modal('<h2>牌譜</h2><div id="logBody"></div><button type="button" class="go" data-go="ok">閉じる</button>');
+    paint(); LOG.push().then(read);
+    const a = await p; shut = true;
+    if (!a.startsWith('log-')) return null;
+    const id = a.slice(4); if (LOG.get(id)) return LOG.get(id);
+    modal('<h2>牌譜</h2><p role="status">牌譜を読み込んでいます…</p>');
+    let rec = null; try { rec = await Promise.race([LOG.fetch(id), sleep(12000)]); } catch { }
+    $('modal').hidden = true; $('modal').onclick = null;
+    if (rec) return rec;
+    await modal('<h2>牌譜</h2><p>この牌譜を読み込めませんでした。接続を確認して、もう一度お試しください。</p><button type="button" class="go" data-go="ok">一覧に戻る</button>');
+    return logBox();
   }
   async function replay(rec) {
     pending = null; sel = null; riichiMode = false; $('acts').innerHTML = ''; $('fx').innerHTML = '';
@@ -834,6 +857,6 @@
   }
   new ResizeObserver(layout).observe($('app'));
   ACCOUNT.onChange = () => { if ($('acBtn')) $('acBtn').innerHTML = ACCOUNT.label(); };
-  layout(); home(); STATS.connect(); STUDY.connect();
+  layout(); home(); STATS.connect(); STUDY.connect(); LOG.connect();
   window.KEMONO = { get g() { return g; }, get pending() { return pending; }, answer, start, layout };
 })();
