@@ -1,11 +1,12 @@
 // 先読みのような重い判断を別スレッドに任せる。使えないときは、その場で計算する
 const BRAIN = (() => {
   let w = null, dead = false, id = 0; const wait = new Map();
+  const ver = typeof document !== 'undefined' && document.currentScript ? (document.currentScript.src.match(/\?.*$/) || [''])[0] : ''; // 古い版のファイルと混ざらないようにする
   const pack = g => { const { ask, show, rand, ...d } = g; return d; };
   function worker() {
     if (w || dead) return w;
     try {
-      w = new Worker('brain-worker.js');
+      w = new Worker('brain-worker.js' + ver);
       w.onmessage = e => { const x = wait.get(e.data.id); if (x) { wait.delete(e.data.id); x.ok(e.data.r); } };
       w.onerror = e => { e.preventDefault(); stop(); };
     } catch { dead = true; }

@@ -335,8 +335,32 @@ const CPU = (() => {
     const best = cands[0], rest = cands.slice(1).sort((x, y) => x.s - y.s || y.uke - x.uke), min = Math.min(...cands.map(x => x.s));
     return { act: a, hot, cands: [best, ...rest.slice(0, 2)], widest: best.s === min && best.uke >= Math.max(...cands.filter(x => x.s === min).map(x => x.uke)), fold: hot && best.s > min };
   }
+  // 手の中での牌の役目。14枚の枚数 c から、切る牌 k がどんな形に使われていたかを短い言葉にする
+  function role(g, p, c, k) {
+    if (c[k] >= 3) return '刻子';
+    if (k >= 27) return c[k] === 2 ? '対子' : k >= 31 || k === g.roundWind || k === g.seatWind(p) ? '孤立した役牌' : '孤立した客風';
+    const n = k % 9, at = d => n + d >= 0 && n + d < 9 && c[k + d] > 0;
+    if ((at(-1) && at(1)) || (at(-1) && at(-2)) || (at(1) && at(2))) return '順子の一部';
+    if (c[k] === 2) return '対子';
+    const pair = at(1) ? n : at(-1) ? n - 1 : -1; // 隣り合う2枚の左側
+    if (pair >= 0) return pair > 0 && pair < 7 ? '両面の形' : 'ペンチャンの形';
+    if (at(2) || at(-2)) return 'カンチャンの形';
+    return n === 0 || n === 8 ? '孤立した端の牌' : n === 1 || n === 7 ? '孤立した2・8' : '孤立した3〜7';
+  }
+  // 検討の場面の種類と、実際の牌・AIの牌の比べ。theme: push(押し引き) / open(序盤) / eff(牌効率) / call(鳴きとリーチ)
+  function scene(g, p, o, a, did, r) {
+    const cut = x => x.type === 'discard' || x.type === 'riichi', key = t => (t >> 2) + (MJ.isRed(t) ? 'r' : '');
+    if (!cut(a) || !cut(did)) return { theme: 'call' };
+    r = r || pickStrong(g, p, o.discards, true);
+    const un = g.unseen(p), th = threats(g, p), c = g.counts(p), doras = g.doraInd.map(t => MJ.doraOf(t >> 2));
+    const of = t => { const x = r.cs.find(y => key(y.t) === key(t)); return { s: x.s, uke: x.uke, d: r.hot ? danger2(g, p, x.k, un, th) / 100 : 0, role: role(g, p, c, x.k), dora: MJ.isRed(t) || doras.includes(x.k) }; };
+    const min = Math.min(...r.cs.map(x => x.s)), mine = of(did.tile), best = of(a.tile), turn = g.ps[p].river.length + 1, same = key(a.tile) === key(did.tile);
+    const theme = a.type !== did.type && same ? 'call' : r.hot ? 'push' : turn <= 6 && min >= 1 ? 'open' : 'eff';
+    return { theme, min, turn, mine, best, over: r.hot && best.s > mine.s && mine.d - best.d > .02, under: r.hot && mine.s > best.s && best.d - mine.d > .005 };
+  }
   // 牌譜の検討: 実際の手 did を「つよい」の判断と比べ、損の見積もり(点)と理由を返す。loss が null の手は点数で比べられない鳴きなどの違い
-  function grade(g, p, o, did) {
+  function grade(g, p, o, did) { const r = judge(g, p, o, did); r.cmp = scene(g, p, o, r.act, did, r.r); delete r.r; return r; }
+  function judge(g, p, o, did) {
     let a = usual(g, p, o, 2); const q = g.ps[p], cut = x => x.type === 'discard' || x.type === 'riichi', key = t => (t >> 2) + (MJ.isRed(t) ? 'r' : '');
     const L = looks(g, 2) && did.type !== 'kan' && did.type !== 'kyushu' && did.type !== 'ron' && did.type !== 'tsumo' ? ahead(g, p, o, a, did) : null;
     if (L) { // オーラスは、終わりまで打ち比べた最終ポイントの差で測る(1000点=1ポイント。ほかの局の目盛りに合わせて半分にする)
@@ -369,7 +393,7 @@ const CPU = (() => {
       if (gap > loss) why = did.type === 'riichi' ? 'ダマで十分な場面だった' : 'リーチしたほうが得な場面だった';
       loss += Math.max(0, gap);
     }
-    return { act: a, loss: Math.max(0, Math.round(loss)), why };
+    return { act: a, loss: Math.max(0, Math.round(loss)), why, r };
   }
   return { act, advise, grade, looks: (g, level, style = PLAIN) => !style.old && !style.flat && g.rounds - g.round <= 1 && Math.min(2, level + (style.up || 0)) === 2, TUNE };
 })();

@@ -392,3 +392,11 @@ progress{display:block;width:100%;height:14px;margin:16px 0;accent-color:#17697a
 html,body,body *{touch-action:manipulation}
 /* 東風戦か半荘戦か */
 #core .c small{display:block;font-size:2.3em;line-height:1.1;font-weight:700;color:#fff8ec;white-space:nowrap}#info .kd{display:none}@media(max-width:560px){#info .kd{display:inline}#info>span:first-child{display:none}}
+/* AI検討の分野 */
+.rvt{display:flex;gap:6px;overflow-x:auto;margin:6px 0 2px;padding:2px}.rvt button{flex:1 0 auto;min-height:46px;padding:6px 13px;border-radius:10px;background:#ead9bf;color:#2b1524;font:inherit;font-weight:700;white-space:nowrap}.rvt [aria-selected=true]{background:#2b1524;color:#fff8ec}.rvt button:focus-visible,.rvs button:focus-visible{outline:3px solid #17697a;outline-offset:1px}
+.rvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.rvs button{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:10px 14px;border-radius:12px;background:#ead9bf;color:#2b1524;font:inherit;font-weight:700;text-align:left}.rvs b{font-size:19px;font-weight:900}.rvs i{grid-column:1/-1;display:block;height:10px;border-radius:5px;background:#fff8ec;overflow:hidden}.rvs s{display:block;height:100%;background:#17697a}.rvs small{grid-column:1/-1;font-size:13px;font-weight:500}
+.tips{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}.tips li{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:10px 14px;border-left:5px solid #b52a17;border-radius:8px;background:#fdeecf}.tips span{font-size:14px;font-weight:700;color:#8a3a10}.tips p{flex-basis:100%;margin:2px 0 0;font-size:15px}
+.rv u{margin-left:auto;text-decoration:none;font-size:14px;font-weight:700;text-align:right}
+.opl{display:grid;gap:8px}.opl div{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;padding:10px 14px;border-radius:12px;background:#ead9bf}.opl strong{text-align:right}.opl small{grid-column:1/-1;font-size:13px}.opl p{grid-column:1/-1;margin:0;font-size:15px}
+@media(max-width:560px){.rv div{flex-wrap:wrap}.rv u{flex-basis:100%;text-align:left;margin:0 0 0 3.2em}}
+@media(max-width:560px){.rvt{flex-wrap:wrap}.rvt button{padding:6px 11px}}

@@ -716,20 +716,46 @@
   // ---- AI検討 ----
   const reviews = new Map(), GRADE = [[800, '大きな損', 'g3'], [300, '損', 'g2'], [100, '小さな差', 'g1']];
   const gradeOf = x => x.loss === null ? ['', '好みの差', 'g0'] : GRADE.find(v => x.loss >= v[0]);
-  let rvAll = false;
+  let rvAll = false, rvTab = 'all';
+  const RVT = [['all', 'まとめ'], ['eff', '牌効率'], ['push', '押し引き'], ['open', '序盤'], ['call', '鳴き・リーチ']], shName = n => n < 0 ? '和了' : n ? n + '向聴' : '聴牌';
+  const RVN = {
+    eff: '相手の攻めがない場面で、手をいちばん早く、高く進められたかを見ます。序盤（6巡目まで）は「序盤」に分けています。',
+    push: '相手のリーチや、聴牌していそうな鳴きがある場面で、攻めるか守るかの選び方を見ます。',
+    open: '6巡目までの、聴牌する前の牌の整理を見ます。',
+    call: '鳴く・鳴かない、リーチする・しない、和了る・見逃すの選び方を見ます。鳴きの違いは点数で比べにくいので、「好みの差」とすることがあります。'
+  };
   function reviewHtml(rec, v) {
-    const n = k => v.items.filter(x => gradeOf(x)[2] === k).length, l = v.items.filter(x => rvAll || (x.loss !== null && x.loss >= 300)), rest = v.items.length - v.items.filter(x => x.loss !== null && x.loss >= 300).length;
-    const pic = a => a.tile !== undefined ? tile(a.tile) : '';
-    return `<div class="big"><div><b>${v.score}</b><span>100点満点の採点</span></div><div><b>${v.n ? Math.round(100 * v.same / v.n) : 0}%</b><span>AIとの一致</span></div><div><b>${n('g3')}</b><span>大きな損</span></div></div>
-      <p class="note">見えている情報だけで「つよい」のAIが選ぶ手と比べた目安です。オーラスは、終わりまで打ち比べた結果で測ります。${v.n}回の判断のうち、損${n('g2')}回、小さな差${n('g1')}回、鳴きなどの好みの差${n('g0')}回。${v.bad ? `ゲームの更新で再生できない${v.bad}局は除きました。` : ''}</p>
-      <h3>局ごとの損</h3><div class="bars">${v.hands.map(h => `<span>${handName(rec.hands[h.n].s)}</span><div><i style="width:${Math.min(100, 100 * h.loss / Math.max(3000, ...v.hands.map(x => x.loss)))}%"></i></div><b>${h.loss}点</b>`).join('')}</div>
-      <h3>${rvAll ? '違う手を選んだ場面' : '見直したい場面'}</h3>${l.length ? `<div class="logs">${l.map(x => { const gr = gradeOf(x); return `<button type="button" class="rv" data-go="rv-${v.items.indexOf(x)}"><em class="${gr[2]}">${gr[1]}</em><span>${handName(rec.hands[x.n].s)} ${x.turn}巡目</span><strong>${x.loss === null ? '' : '−' + x.loss}</strong><div><i>実際</i>${pic(x.did)}<b>${didText(x.did)}</b></div><div><i>AI</i>${pic(x.act)}<b>${didText(x.act)}</b></div><small>${x.why}</small></button>`; }).join('')}</div>` : '<p class="none">大きく損をした場面はありませんでした。</p>'}
+    const all = rvTab === 'all', th = all ? null : v.themes[rvTab], mineOf = all ? v.items : v.items.filter(x => x.theme === rvTab);
+    const big = x => x.loss !== null && x.loss >= 300, l = mineOf.filter(x => rvAll || big(x)), rest = mineOf.length - mineOf.filter(big).length, n = k => mineOf.filter(x => gradeOf(x)[2] === k).length;
+    const pic = a => a.tile !== undefined ? tile(a.tile) : '', pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–', P = REVIEW.PATS;
+    const num = (c, hot) => `<u>${shName(c.s)}${c.s >= 0 && !(hot && c.s > 2) ? `・受け入れ${c.uke}枚` : ''}${hot ? `・危険度 ${(c.d * 100).toFixed(c.d && c.d < .01 ? 1 : 0)}%` : ''}</u>`;
+    const why = x => { const c = x.cmp; return c.mine && c.mine.role !== c.best.role && x.did.type !== 'pass' ? `実際に切ったのは「${c.mine.role}」、AIが選んだのは「${c.best.role}」。` : ''; };
+    const row = x => { const gr = gradeOf(x), c = x.cmp, hot = c.theme === 'push'; return `<button type="button" class="rv" data-go="rv-${v.items.indexOf(x)}"><em class="${gr[2]}">${gr[1]}</em><span>${handName(rec.hands[x.n].s)} ${x.turn}巡目</span><strong>${x.loss === null ? '' : '−' + x.loss}</strong><div><i>実際</i>${pic(x.did)}<b>${didText(x.did)}</b>${c.mine ? num(c.mine, hot) : ''}</div><div><i>AI</i>${pic(x.act)}<b>${didText(x.act)}</b>${c.best ? num(c.best, hot) : ''}</div><small>${x.why}${x.why ? '。' : ''}${why(x)}</small></button>`; };
+    // 癖: 損をした理由を多い順に
+    const pats = {}; for (const k of all ? REVIEW.THEMES : [rvTab]) for (const q in v.themes[k].pats) { const t = pats[q] ||= { n: 0, loss: 0 }; t.n += v.themes[k].pats[q].n; t.loss += v.themes[k].pats[q].loss; }
+    const pl = Object.entries(pats).sort((x, y) => y[1].loss - x[1].loss).slice(0, all ? 2 : 3);
+    const tips = pl.length ? `<h3>${all ? 'まず直したいところ' : '損をした理由'}</h3><ul class="tips">${pl.map(([k, t]) => `<li><b>${P[k][0]}</b><span>${t.n}回・合計${t.loss}点</span><p>${P[k][1]}</p></li>`).join('')}</ul>` : '';
+    let head;
+    if (all) head = `<div class="big"><div><b>${v.score}</b><span>100点満点の採点</span></div><div><b>${pct(v.same, v.n)}</b><span>AIとの一致</span></div><div><b>${n('g3')}</b><span>大きな損</span></div></div>
+      <div class="rvs">${RVT.slice(1).map(([k, t]) => { const q = v.themes[k]; return `<button type="button" data-tab="${k}"><span>${t}</span><b>${q.score === null ? '–' : q.score + '点'}</b><i><s style="width:${q.score || 0}%"></s></i><small>${q.n}回の判断</small></button>`; }).join('')}</div>
+      <p class="note">見えている情報だけで「つよい」のAIが選ぶ手と比べた目安です。オーラスは、終わりまで打ち比べた結果で測ります。${v.n}回の判断のうち、損${n('g2')}回、小さな差${n('g1')}回、鳴きなどの好みの差${n('g0')}回。${v.bad ? `ゲームの更新で再生できない${v.bad}局は除きました。` : ''}</p>${tips}
+      <h3>局ごとの損</h3><div class="bars">${v.hands.map(h => `<span>${handName(rec.hands[h.n].s)}</span><div><i style="width:${Math.min(100, 100 * h.loss / Math.max(3000, ...v.hands.map(x => x.loss)))}%"></i></div><b>${h.loss}点</b>`).join('')}</div>`;
+    else {
+      head = `<div class="big"><div><b>${th.score === null ? '–' : th.score}</b><span>100点満点の採点</span></div><div><b>${pct(th.same, th.n)}</b><span>AIとの一致</span></div>${rvTab === 'push' ? `<div><b>${th.over}・${th.under}</b><span>押しすぎ・降りすぎ</span></div>` : `<div><b>${th.n}</b><span>判断の数</span></div>`}</div><p class="note">${RVN[rvTab]}</p>${th.n ? '' : '<p class="none">この対局には、あてはまる場面がありませんでした。</p>'}`;
+      if (rvTab === 'push' && th.n) head += `<p>${th.over + th.under === 0 ? '攻めるか守るかの選び方は、AIと同じでした。' : th.overLoss > th.underLoss * 1.5 ? `<b>押しすぎ</b>の傾向があります。AIが守った場面で攻めた手が${th.over}回ありました。` : th.underLoss > th.overLoss * 1.5 ? `<b>降りすぎ</b>の傾向があります。AIが攻めた場面で守った手が${th.under}回ありました。` : '押しすぎと降りすぎは、同じくらいです。'}</p>`;
+      head += tips;
+      if (rvTab === 'open') head += `<h3>局ごとの序盤</h3><div class="opl">${v.hands.filter(h => h.open.aims).map(h => { const o = h.open; return `<div><b>${handName(rec.hands[h.n].s)}</b><strong>${shName(o.from)}${o.to === null ? '' : ` → ${shName(o.to)}`}</strong><small>AIとの一致 ${o.same}/${o.n}　ドラ${o.aims.dora}枚</small><p>${o.aims.list.join('。')}。</p></div>`; }).join('')}</div><p class="note">左は1巡目にツモったとき、右は6巡目まで（または聴牌や和了まで）の手の近さです。ねらいは、1巡目の手だけから挙げた候補です。</p>`;
+    }
+    const what = rvAll ? '違う手を選んだ場面' : '見直したい場面';
+    return `<div class="rvt" role="tablist">${RVT.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === rvTab}" data-tab="${k}">${t}</button>`).join('')}</div>${head}
+      ${!all && !th.n ? '' : `<h3>${what}</h3>${l.length ? `<p class="note">押すと、その場面を開きます。</p><div class="logs">${l.map(row).join('')}</div>` : '<p class="none">大きく損をした場面はありませんでした。</p>'}`}
       ${rest ? `<button type="button" class="go sub" id="rvMore">${rvAll ? '損の大きい場面だけにする' : `小さな差も見る（あと${rest}件）`}</button>` : ''}`;
   }
   async function reviewBox(rec) {
-    const id = rec.id + '/' + rec.hands.length; let live = true, v = reviews.get(id); rvAll = false;
+    const id = rec.id + '/' + rec.hands.length; let live = true, v = reviews.get(id); rvAll = false; if (!v) rvTab = 'all';
     const p = modal(`<h2>AI検討</h2><div id="rvBody"><p>全部の判断をAIと比べています。</p><progress id="rvBar" max="1" value="0" aria-label="検討の進み"></progress></div><button type="button" class="go ${v ? 'sub' : ''}" data-go="ok">閉じる</button>`);
     const paint = () => { const b = $('rvBody'); if (!b) return; b.innerHTML = reviewHtml(rec, v); if ($('rvMore')) $('rvMore').onclick = () => { rvAll = !rvAll; paint(); }; };
+    $('rvBody').onclick = e => { const t = e.target.closest('[data-tab]'); if (t && v) { rvTab = t.dataset.tab; rvAll = false; paint(); $('modal').scrollTop = 0; } };
     if (v) paint(); else REVIEW.run(rec, x => { if (live && $('rvBar')) $('rvBar').value = x; return live; }).then(r => { if (!r) return; reviews.set(id, v = r); if (live) paint(); });
     const a = await p; live = false;
     if (!a.startsWith('rv-')) return false;
