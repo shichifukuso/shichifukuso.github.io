@@ -30,9 +30,13 @@ const SKINS = (() => {
     black: ['墨', '#55535c', '#3a3841', '#26242c', '#8d2a2a', '#141217', '#33262c', 'hemp'],
     pink: ['桃の節句', '#dd93a5', '#c26f86', '#9c4d66', '#6b8a4a', '#4a2438', '#7d3d5c', 'paw']
   };
+  // 牌の側面などの混ぜた色は、ここで計算して渡す(古いiPadは CSS の color-mix が使えず、真っ黒になるため)
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const mix = (a, b, p) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * p / 100).toString(16).padStart(2, '0')).join(''); };
+  const shades = (n, c, to, l) => Object.fromEntries(l.map((p, i) => [`--${n}${i}`, mix(c, to, p)]));
   const vars = {
-    skBack: k => { const b = back[k] || back.crest; return { '--back': b[1], '--back2': b[2], '--bpat': P[b[3]](.42) }; },
-    skFace: k => { const f = face[k] || face.ivory; return { '--face1': f[1], '--face2': f[2], '--edge': f[3] }; },
+    skBack: k => { const b = back[k] || back.crest; return { '--back': b[1], '--back2': b[2], '--bpat': P[b[3]](.42), ...shades('k', b[1], '#05060f', [0, 2, 4, 7, 10, 17, 25, 33, 40]), '--kr': mix(b[1], '#ffffff', 12), '--ku': mix(b[2], '#ffffff', 16), '--hb': mix(b[2], '#ffffff', 18) }; },
+    skFace: k => { const f = face[k] || face.ivory; return { '--face1': f[1], '--face2': f[2], '--edge': f[3], ...shades('i', mix(f[2], f[3], 38), '#23222e', [2, 4, 8, 12, 16, 21, 27, 33, 38]), '--ir': mix(f[2], f[3], 22), '--hf': mix(f[2], f[3], 60) }; },
     skTable: k => { const t = table[k] || table.tavern; return { '--felt0': t[1], '--felt': t[2], '--felt2': t[3], '--wood': t[4], '--room': t[5], '--room2': t[6], '--tpat': P[t[7]](.11) }; }
   };
   const apply = cfg => { for (const k in vars) for (const [n, v] of Object.entries(vars[k](cfg[k]))) document.documentElement.style.setProperty(n, v); };

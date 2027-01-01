@@ -12,7 +12,7 @@ const YOMI = (() => {
     const g = steps[k].g, count = [0, 0, 0, 0], extra = [[], [], [], []]; let n = 0;
     for (let j = 0; j <= k; j++) {
       const s = steps[j]; if (s.type !== 'discard') continue;
-      const q = s.i.p, b = steps[j - 1], call = b && b.type === 'call' && b.i.p === q && b.i.name !== 'カン', m = call && s.g.ps[q].melds.at(-1);
+      const q = s.i.p, b = steps[j - 1], call = b && b.type === 'call' && b.i.p === q && b.i.name !== 'カン', m = call && s.g.ps[q].melds.slice(-1)[0];
       extra[q][count[q]++] = { n: n++, meld: m ? { type: m.type, tiles: m.tiles.slice(), got: m.got, from: m.from } : null };
     }
     const seats = g.ps.map((q, i) => ({
@@ -76,7 +76,7 @@ const YOMI = (() => {
       look: 'チーした直後に、何を切りましたか？',
       text: 'チーの直後に切った牌は、最後まで残していた形の余りです。聴牌なら、その近くが待ちになりやすいと読みます。',
       check(v) {
-        const r = v.me.river.findLast(x => !x.tsumogiri); // あとで別の手出しがあれば、そちらが新しい情報
+        const r = [...v.me.river].reverse().find(x => !x.tsumogiri); // あとで別の手出しがあれば、そちらが新しい情報
         if (!r || !r.meld || r.meld.type !== 'chi' || !isNum(r.k)) return null;
         const c = r.k, base = c - c % 9, score = new Map(), own = v.me.own;
         const add = (k, x) => { if (k >= base && k < base + 9 && v.left[k] > 0 && !own.includes(k)) score.set(k, (score.get(k) || 0) + x); };

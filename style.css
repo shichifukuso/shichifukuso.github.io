@@ -241,38 +241,37 @@ dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;f
 .deep #core{box-shadow:0 0 0 .5em #0a3a47,0 1.5em 0 .5em #06242d,1em 2.6em 1.6em #0009}
 .deep .bar{box-shadow:0 .4em 0 #c9bfa8,.4em .9em .6em #0007}
 /* 自分の手牌: 手前に立ち、上の面が見える */
-.deep #hand .t{box-shadow:inset 0 calc(var(--w)*.02) 0 #fff,inset calc(var(--w)*-.025) calc(var(--w)*-.03) calc(var(--w)*.03) #6b543422,0 calc(var(--w)*-.11) 0 color-mix(in srgb,var(--face2),var(--edge) 60%),0 calc(var(--w)*-.165) 0 color-mix(in srgb,var(--back2),#fff 18%),calc(var(--w)*.05) calc(var(--w)*.06) calc(var(--w)*.1) #0008}
-.deep #hand .t:is(.sel,:hover:not([aria-disabled=true])){box-shadow:inset 0 calc(var(--w)*.02) 0 #fff,0 calc(var(--w)*-.11) 0 color-mix(in srgb,var(--face2),var(--edge) 60%),0 calc(var(--w)*-.165) 0 color-mix(in srgb,var(--back2),#fff 18%),calc(var(--w)*.08) calc(var(--w)*.3) calc(var(--w)*.2) #0007}
+.deep #hand .t{box-shadow:inset 0 calc(var(--w)*.02) 0 #fff,inset calc(var(--w)*-.025) calc(var(--w)*-.03) calc(var(--w)*.03) #6b543422,0 calc(var(--w)*-.11) 0 var(--hf),0 calc(var(--w)*-.165) 0 var(--hb),calc(var(--w)*.05) calc(var(--w)*.06) calc(var(--w)*.1) #0008}
+.deep #hand .t:is(.sel,:hover:not([aria-disabled=true])){box-shadow:inset 0 calc(var(--w)*.02) 0 #fff,0 calc(var(--w)*-.11) 0 var(--hf),0 calc(var(--w)*-.165) 0 var(--hb),calc(var(--w)*.08) calc(var(--w)*.3) calc(var(--w)*.2) #0007}
 .broad #dock{bottom:calc(16px + var(--w)*1.6)}
 .deep #seats{z-index:1}
 /* 面の向き 0:左 4:手前 8:右 ごとの明るさ。輪郭線は使わず、明るさの差で形を見せる */
-.solid{--iv:color-mix(in srgb,var(--face2),var(--edge) 38%)}
 .solid path{stroke-width:.05;stroke-linejoin:round}
 .solid .sh{fill:#000;stroke:#000;opacity:.105}
-.i0{fill:color-mix(in srgb,var(--iv),#23222e 2%);stroke:color-mix(in srgb,var(--iv),#23222e 2%)}
-.i1{fill:color-mix(in srgb,var(--iv),#23222e 4%);stroke:color-mix(in srgb,var(--iv),#23222e 4%)}
-.i2{fill:color-mix(in srgb,var(--iv),#23222e 8%);stroke:color-mix(in srgb,var(--iv),#23222e 8%)}
-.i3{fill:color-mix(in srgb,var(--iv),#23222e 12%);stroke:color-mix(in srgb,var(--iv),#23222e 12%)}
-.i4{fill:color-mix(in srgb,var(--iv),#23222e 16%);stroke:color-mix(in srgb,var(--iv),#23222e 16%)}
-.i5{fill:color-mix(in srgb,var(--iv),#23222e 21%);stroke:color-mix(in srgb,var(--iv),#23222e 21%)}
-.i6{fill:color-mix(in srgb,var(--iv),#23222e 27%);stroke:color-mix(in srgb,var(--iv),#23222e 27%)}
-.i7{fill:color-mix(in srgb,var(--iv),#23222e 33%);stroke:color-mix(in srgb,var(--iv),#23222e 33%)}
-.i8{fill:color-mix(in srgb,var(--iv),#23222e 38%);stroke:color-mix(in srgb,var(--iv),#23222e 38%)}
-.k0{fill:color-mix(in srgb,var(--back),#05060f 0%);stroke:color-mix(in srgb,var(--back),#05060f 0%)}
-.k1{fill:color-mix(in srgb,var(--back),#05060f 2%);stroke:color-mix(in srgb,var(--back),#05060f 2%)}
-.k2{fill:color-mix(in srgb,var(--back),#05060f 4%);stroke:color-mix(in srgb,var(--back),#05060f 4%)}
-.k3{fill:color-mix(in srgb,var(--back),#05060f 7%);stroke:color-mix(in srgb,var(--back),#05060f 7%)}
-.k4{fill:color-mix(in srgb,var(--back),#05060f 10%);stroke:color-mix(in srgb,var(--back),#05060f 10%)}
-.k5{fill:color-mix(in srgb,var(--back),#05060f 17%);stroke:color-mix(in srgb,var(--back),#05060f 17%)}
-.k6{fill:color-mix(in srgb,var(--back),#05060f 25%);stroke:color-mix(in srgb,var(--back),#05060f 25%)}
-.k7{fill:color-mix(in srgb,var(--back),#05060f 33%);stroke:color-mix(in srgb,var(--back),#05060f 33%)}
-.k8{fill:color-mix(in srgb,var(--back),#05060f 40%);stroke:color-mix(in srgb,var(--back),#05060f 40%)}
-.ir{fill:color-mix(in srgb,var(--face2),var(--edge) 22%)}.iu{fill:var(--face1)}
-.kr{fill:color-mix(in srgb,var(--back),#fff 12%)}.ku{fill:color-mix(in srgb,var(--back2),#fff 16%)}
+.i0{fill:var(--i0);stroke:var(--i0)}
+.i1{fill:var(--i1);stroke:var(--i1)}
+.i2{fill:var(--i2);stroke:var(--i2)}
+.i3{fill:var(--i3);stroke:var(--i3)}
+.i4{fill:var(--i4);stroke:var(--i4)}
+.i5{fill:var(--i5);stroke:var(--i5)}
+.i6{fill:var(--i6);stroke:var(--i6)}
+.i7{fill:var(--i7);stroke:var(--i7)}
+.i8{fill:var(--i8);stroke:var(--i8)}
+.k0{fill:var(--k0);stroke:var(--k0)}
+.k1{fill:var(--k1);stroke:var(--k1)}
+.k2{fill:var(--k2);stroke:var(--k2)}
+.k3{fill:var(--k3);stroke:var(--k3)}
+.k4{fill:var(--k4);stroke:var(--k4)}
+.k5{fill:var(--k5);stroke:var(--k5)}
+.k6{fill:var(--k6);stroke:var(--k6)}
+.k7{fill:var(--k7);stroke:var(--k7)}
+.k8{fill:var(--k8);stroke:var(--k8)}
+.ir{fill:var(--ir)}.iu{fill:var(--face1)}
+.kr{fill:var(--kr)}.ku{fill:var(--ku)}
 .glow{fill:url(#gGlow)}
 .deep #hand .t{border-radius:calc(var(--w)*.13);background:linear-gradient(172deg,var(--face1) 30%,var(--face2))}.deep #hand .t.hl{background:#ffe08a}
 /* ツモ切りの捨て牌 */
-.q.cut{--iv:#b3b6be}.q.cut .it{fill:#c6c9cf}.q.cut .ir{fill:#d3d5da}
+.q.cut{--i0:#b0b3bb;--i1:#adb0b8;--i2:#a7aab2;--i3:#a2a4ad;--i4:#9c9ea7;--i5:#9597a0;--i6:#8c8e97;--i7:#83858e;--i8:#7c7e87}.q.cut .it{fill:#c6c9cf}.q.cut .ir{fill:#d3d5da}
 .q.cut.hl .it{fill:#ffe08a}.t.cut.hl{background:#ffe08a}
 .broad #toggles button{min-height:36px}
 /* 手牌は14枚のときの左端に固定し、打牌や鳴きで枚数が変わっても動かさない */
