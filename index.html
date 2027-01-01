@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>冒険者の雀卓</title>
+<meta name="description" content="ブラウザで遊べる四人打ちのリーチ麻雀ゲーム。CPU3人との対局、ルールのチュートリアル、点数計算の練習ができます。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="冒険者の雀卓">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app">
+  <div id="stage">
+    <div id="table"><div id="felt"></div><div id="seats"></div><div id="core"></div></div>
+    <div id="people"></div>
+    <div id="fx" aria-live="polite"></div>
+  </div>
+  <header id="top"><div id="info"></div><button id="menuBtn" type="button">メニュー</button></header>
+  <div id="dock"><div id="side"><div id="yomi" hidden></div><div id="waits" hidden></div><div id="adv" hidden></div></div><div id="acts"></div></div>
+  <div id="hand" aria-label="あなたの手牌"></div>
+  <div id="toggles">
+    <button type="button" id="tgAdv" aria-pressed="false">アドバイス</button>
+    <button type="button" id="tgWin" aria-pressed="false">自動和了</button>
+    <button type="button" id="tgCall" aria-pressed="false">鳴きなし</button>
+    <button type="button" id="tgCut" aria-pressed="false">ツモ切り</button>
+    <button type="button" id="tgTint" aria-pressed="true" title="ツモ切りの捨て牌を薄いグレーにする">色分け</button>
+    <button type="button" id="tgYomi" aria-pressed="false">読みヒント</button>
+    <button type="button" id="tgOpen" aria-pressed="true">相手の手牌</button>
+  </div>
+</div>
+<div id="rbar" role="toolbar" aria-label="牌譜の操作" hidden>
+  <select id="rpHand" aria-label="局"></select><span id="rpTurn"></span>
+  <div class="g"><button type="button" id="rpPrevHand">前の局</button><button type="button" id="rpBack" aria-label="前の自分の番">≪</button><button type="button" id="rpPrev" aria-label="1手戻る">＜</button><button type="button" id="rpPlay" aria-pressed="false">再生</button><button type="button" id="rpNext" aria-label="1手進む">＞</button><button type="button" id="rpFwd" aria-label="次の自分の番">≫</button><button type="button" id="rpNextHand">次の局</button></div>
+  <input type="range" id="rpPos" min="0" value="0" aria-label="場面"><button type="button" id="rpReview">AI検討</button><button type="button" id="rpScore" hidden>結果</button>
+</div>
+<div id="modal" hidden></div>
+<script src="rules.js"></script><script src="game.js"></script><script src="look.js"></script><script src="cpu.js"></script><script src="brain.js"></script><script src="cast.js"></script><script src="art.js"></script><script src="skins.js"></script><script src="sound.js"></script><script src="voice.js"></script><script src="bgm.js"></script><script src="supabase-js.js"></script><script src="config.js"></script><script src="account.js"></script><script src="stats.js"></script><script src="log.js"></script><script src="review.js"></script><script src="yomi.js"></script><script src="arena.js"></script><script src="solid.js"></script><script src="tutorial.js"></script><script src="study.js"></script><script src="ui.js"></script>
+</body></html>
