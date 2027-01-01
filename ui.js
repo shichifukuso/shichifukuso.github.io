@@ -46,6 +46,7 @@
   const isDora = t => MJ.isRed(t) || (g && g.wall && g.doraInd.some(d => MJ.doraOf(d >> 2) === t >> 2));
   const tile = (t, cls = '') => t === null ? `<i class="t b ${cls}"></i>` : `<i class="t ${cls}" data-k="${t >> 2}">${use(t)}</i>`;
   const wideName = p => [...CAST.name(p)].reduce((n, c) => n + (c > '\u00ff' ? 2 : 1), 0) > 9 ? ' class="ln"' : ''; // 長い名前は小さくして折り返す
+  const kindName = r => r === 8 ? '半荘戦' : '東風戦';
   const tname = t => (MJ.isRed(t) ? '赤' : '') + MJ.NAMES[t >> 2];
   const side = (t, t2) => `<span class="side">${tile(t)}${t2 !== undefined ? tile(t2) : ''}</span>`;
   function meld(m, p) {
@@ -176,7 +177,7 @@
     if (!g || !g.ps) return;
     // 読みヒントの間は、答え合わせをするまで相手の手牌を伏せる
     const open = opt.open || (!rp ? [] : cfg.yomi === '1' ? yo.stage > 1 ? [yo.p || YOMI.focus(g)] : [] : cfg.rpOpen === '1' ? [1, 2, 3] : []);
-    $('info').innerHTML = `<span>ドラ</span><span class="d">${[0, 1, 2, 3, 4].map(i => tile(i < g.doraN ? g.doraInd[i] : null)).join('')}</span><span>${g.honba}本場</span><span>供託 ${g.sticks}</span>`;
+    $('info').innerHTML = `<span>ドラ</span><span class="d">${[0, 1, 2, 3, 4].map(i => tile(i < g.doraN ? g.doraInd[i] : null)).join('')}</span><span class="kd">${kindName(g.rounds)}</span><span>${g.honba}本場</span><span>供託 ${g.sticks}</span>`;
     const deep = cfg.skDim === '1'; $('app').classList.toggle('deep', deep);
     $('seats').innerHTML = deep ? seats3(open) : g.ps.map((q, p) => {
       const rows = [[], [], []]; let n = 0, sideNext = false;
@@ -191,7 +192,7 @@
       const show = open.includes(p), hand = p ? `<div class="cpuhand">${q.hand.map(t => tile(show ? t : null)).join('')}${q.draw !== null ? tile(show ? q.draw : null, 'd') : ''}</div>` : '';
       return `<div class="seat s${p}">${q.riichi ? '<div class="bar"></div>' : ''}<div class="river" style="--fx:${fly && lastNew !== null && fly.p === p ? ((p || !fly.at ? slot(fly.gap, fly.n, fly.sep, 14, 3.7) : fly.at[0] - 2.4) - 35.5 - Math.min(5, rows[Math.min(2, (n - 1) / 6 | 0)].length - 1) * 4.83).toFixed(1) : 0}em">${rows.map(r => `<div>${r.join('')}</div>`).join('')}</div>${hand}<div class="melds">${q.melds.map(m => meld(m, p)).join('')}</div></div>`;
     }).join('');
-    $('core').innerHTML = `<div class="c"><b>${g.roundName}</b><span>残り ${g.left}</span></div>` + g.ps.map((q, p) =>
+    $('core').innerHTML = `<div class="c"><small>${kindName(g.rounds)}</small><b>${g.roundName}</b><span>残り ${g.left}</span></div>` + g.ps.map((q, p) =>
       `<div class="p s${p} ${g.turn === p ? 'on' : ''} ${g.dealer === p ? 'dl' : ''}"><div><i>${MJ.NAMES[g.seatWind(p)]}</i><b>${g.scores[p]}</b></div></div>`).join('');
     $('people').innerHTML = g.ps.map((q, p) => `<div class="who ${g.turn === p ? 'on' : ''}" style="--a:${geo.a}px;left:${geo.pts[p][0]}px;top:${geo.pts[p][1]}px">${ART.avatar(p)}<span${wideName(p)}><i>${MJ.NAMES[g.seatWind(p)]}</i>${ART.names[p]}</span></div>`).join('');
     renderHand();
@@ -365,6 +366,8 @@
   // 右クリック: 鳴き・ロンの確認はスキップ、自分の番はツモ切り、牌選びやリーチ選択中は1つ戻る。タッチの長押しでは動かさない
   let downType = 'mouse';
   addEventListener('pointerdown', e => { downType = e.pointerType; }, true);
+  // iPad で牌を続けて2回押したときに、画面が拡大されないようにする(2本指での拡大は使える)
+  addEventListener('dblclick', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) e.preventDefault(); }, { passive: false });
   $('app').addEventListener('contextmenu', e => {
     e.preventDefault();
     if (downType !== 'mouse' || !pending || !$('modal').hidden) return;
@@ -779,7 +782,7 @@
           log.begin(me);
           store.set('game', { level, stat, log: log.rec.id, cast: [...CAST.seat], rounds: me.rounds, game: me.save() });
           bank = 20; auto.tgCut = auto.tgCall = false; for (const id in auto) $(id).setAttribute('aria-pressed', auto[id]);
-          music('play'); snd('shuffle'); render(); if (!greeted) { greeted = true; talk(1 + Math.random() * 3 | 0, 'start'); } banner(me.roundName + (me.honba ? ` ${me.honba}本場` : '')); await pace(1200);
+          music('play'); snd('shuffle'); render(); if (!greeted) { greeted = true; talk(1 + Math.random() * 3 | 0, 'start'); } banner((me.round || me.honba ? '' : kindName(me.rounds) + '　') + me.roundName + (me.honba ? ` ${me.honba}本場` : '')); await pace(1200);
         } else if (type === 'draw') { drew = true; render(); if (!i.p) snd('draw'); }
         else if (type === 'discard') { takeOff(i); lastNew = i.t; snd(isDora(i.t) ? 'dora' : 'tile'); render(); lastNew = fly = null; drew = false; await pace(360); }
         else if (type === 'call') { snd(i.riichi ? 'riichi' : i.name === 'カン' ? 'kan' : 'call'); if (i.riichi) { music('riichi'); cutin(i.p, '立直', 1, 1300, voice(i.p, 'riichi')); await sleep(calm() ? 750 : 1250); } else { render(); say(i.p, i.name, true); voice(i.p, { ポン: 'pon', チー: 'chi', カン: 'kan' }[i.name] || 'kan'); await pace(750); } }

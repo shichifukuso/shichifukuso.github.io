@@ -388,3 +388,7 @@ progress{display:block;width:100%;height:14px;margin:16px 0;accent-color:#17697a
 .acmails button{min-height:48px;border:2px solid #b79f85;border-radius:12px;background:#fff;color:#2b1524;font:inherit;font-size:16px}.acmails button:first-child{flex:1;min-width:0;padding:8px 14px;text-align:left;overflow-wrap:anywhere}.acmails button+button{flex:none;width:48px}
 /* 長いユーザー名 */
 .who .ln{white-space:normal;overflow-wrap:anywhere;max-width:100%}#people.in .who .ln{width:max-content;max-width:112%;font-size:max(9px,calc(var(--a)*.145));line-height:1.25}.rank li span:nth-of-type(1){overflow-wrap:anywhere;min-width:0}
+/* 続けて押しても拡大しない */
+html,body,body *{touch-action:manipulation}
+/* 東風戦か半荘戦か */
+#core .c small{display:block;font-size:2.3em;line-height:1.1;font-weight:700;color:#fff8ec;white-space:nowrap}#info .kd{display:none}@media(max-width:560px){#info .kd{display:inline}#info>span:first-child{display:none}}
