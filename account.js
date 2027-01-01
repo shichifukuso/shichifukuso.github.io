@@ -5,7 +5,7 @@ const ACCOUNT = (() => {
   const sb = ready ? supabase.createClient(SITE.url, SITE.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
   const KEPT = ready ? `sb-${new URL(SITE.url).hostname.split('.')[0]}-auth-token` : '', OWNER = 'kacct-owner', WAIT = 60, mem = {};
   const ls = { get(k) { try { return localStorage.getItem(k); } catch { return mem[k] ?? null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { mem[k] = v; return false; } }, del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch { } } };
-  let user = null, pid = '', name = '', away = false, left = false, watch = 0, leaving = false, onChange = () => { };
+  let user = null, pid = '', name = '', away = false, dup = false, left = false, watch = 0, leaving = false, onChange = () => { };
 
   // ---- 端末の中のデータを、使う人ごとに入れ替える ----
   const keys = pre => { try { return Object.keys(localStorage).filter(k => k.startsWith(pre)); } catch { return []; } };
@@ -43,8 +43,7 @@ const ACCOUNT = (() => {
   function guard() {
     left = false; clearInterval(watch);
     const look = async () => { if (!user || away || left || document.hidden) return; if (await claim() === 'other' && user && !away) { away = true; clearInterval(watch);
-      document.body.insertAdjacentHTML('beforeend', '<div class="acstop" role="alert">別の端末で使用中です</div>'); try { VOICE.stop(); BGM.play(null); } catch { }
-      location.reload(); } };
+      stop('別の端末で使用中です'); } };
     watch = setInterval(look, 20000);
     if (!guard.on) { guard.on = true; document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); }
   }
@@ -52,10 +51,34 @@ const ACCOUNT = (() => {
 
   function signedOut(erase) { clearInterval(watch); away = false; user = null; pid = ''; name = ''; ls.del('kacct-pid'); ls.del('kacct-name'); erase ? wipe() : leave(); refresh(); }
 
+  // ---- 1つのタブだけで遊ぶ ----
+  // あとから開いたタブは、先のタブに呼びかける。返事があれば使えない。先のタブが閉じていれば、すぐ使える
+  const TAB = 'kacct-tab', ASK = 'kacct-tab-ask', HERE = 'kacct-tab-here', tab = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let active = false;
+  const other = () => { const t = ls.get(TAB); return !!t && t !== tab; };
+  const dropTab = () => { active = false; if (ls.get(TAB) === tab) ls.del(TAB); };
+  function stop(text) {
+    document.body.insertAdjacentHTML('beforeend', `<div class="acstop" role="alert">${text}</div>`); try { VOICE.stop(); BGM.play(null); } catch { }
+    location.reload();
+  }
+  const lost = () => { if (active && other()) { active = false; stop('別のタブで使用中です'); } };
+  addEventListener('storage', e => { if (!active) return; if (e.key === ASK && e.newValue) ls.set(HERE, e.newValue); else if (e.key === TAB && e.newValue) lost(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && active) { lost(); if (active && !ls.get(TAB)) ls.set(TAB, tab); } });
+  addEventListener('pagehide', () => { if (ls.get(TAB) === tab) ls.del(TAB); });
+  addEventListener('pageshow', e => { if (e.persisted && active) location.reload(); });
+  async function takeTab() {
+    if (other()) {
+      const q = tab + Math.random(); ls.set(ASK, q); // 先のタブが起動中で忙しいこともあるので、3秒まで待つ
+      for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 100)); if (ls.get(HERE) === q) return false; if (!ls.get(TAB)) break; }
+    }
+    ls.set(TAB, tab); active = true; return true;
+  }
+
   // ---- 接続 ----
   const boot = (async () => {
     if (!sb) return;
     if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, { once: true }));
+    if (!await takeTab()) { dup = true; return; }
     const { data, error } = await Promise.race([sb.auth.getSession(), new Promise(r => setTimeout(r, 6000, { data: {}, error: { name: 'AuthRetryableFetchError' } }))]); user = data.session ? data.session.user : null;
     // 通信できないだけで、ログインは残っているとき。前回のログインのまま遊べるようにする
     if (!user && error && error.name === 'AuthRetryableFetchError') try { const u = JSON.parse(ls.get(KEPT)).user; if (u && u.id === ls.get(OWNER)) user = u; } catch { }
@@ -112,12 +135,13 @@ const ACCOUNT = (() => {
 
   // ui: { modal, esc }。戻り値は閉じたときに解決する
   function open(ui) {
-    const { esc } = ui, $ = id => document.getElementById(id); let step = away ? 'away' : user ? 'me' : 'mail', p = pending(), msg = '', busy = false, sure = false, tick = 0, asked = '';
-    if (!user && p) step = 'code';
+    const { esc } = ui, $ = id => document.getElementById(id); let step = dup ? 'dup' : away ? 'away' : user ? 'me' : 'mail', p = pending(), msg = '', busy = false, sure = false, tick = 0, asked = '';
+    if (!user && p && !dup) step = 'code';
     const m = () => `<p class="acmsg" role="alert">${esc(msg)}</p>`, off = () => busy ? 'disabled' : '';
     const idCard = () => `<div class="acid"><small>あなたのID</small><b>${pid ? show(pid) : '取得しています…'}</b>${pid ? '<button type="button" data-c="copy">コピー</button>' : ''}</div>`;
     const nameForm = go => `<form id="acName" novalidate><label for="acNm">ユーザー名（12文字まで）</label><input id="acNm" type="text" autocomplete="nickname" maxlength="24" value="${esc(name)}" placeholder="例: 七福太郎">${m()}<button class="go" ${off()}>${busy ? '保存しています…' : go}</button></form>`;
     const V = {
+      dup: () => `<h2>別のタブで使用中です</h2><p>「冒険者の雀卓」を、このブラウザの別のタブで開いています。遊べるのは、先に開いたタブだけです。</p><p><b>このタブを閉じて</b>、先に開いたタブで続けてください。このタブで遊ぶときは、先のタブを閉じてから、下のボタンを押してください。</p>${m()}<button type="button" class="go" data-c="tab" ${off()}>${busy ? '確認しています…' : 'もう一度確認する'}</button>`,
       away: () => `<h2>別の端末で使用中です</h2><p>同じアカウントを、別の端末で使っています。その端末を終了するまで、この端末では利用できません。</p><p><b>使用中の端末で</b>「アプリを終了する」を押してから、下のボタンを押してください。ログアウトする必要はありません。</p><p class="note">「アプリを終了する」は、最初の画面の一番下にあります。終了せずに画面を閉じたときは、1分ほど待つと使えます。</p>${m()}<button type="button" class="go" data-c="retry" ${off()}>${busy ? '確認しています…' : 'もう一度確認する'}</button><button type="button" class="go sub" data-c="out" ${off()}>ログアウト</button>`,
       none: () => `<h2>ログイン</h2><p>ログイン機能の設定がまだ終わっていません。ログインしなくても、対局と学習はすべて使えます。</p><button type="button" class="go" data-go="ok">閉じる</button>`,
       mail: () => `<h2>ログイン・新規登録</h2><p>メールアドレスに、ログイン用のコードを送ります。初めての人は、コードを入力すると登録が完了し、12桁のIDが自動で発行されます。パスワードはありません。</p>
@@ -165,6 +189,11 @@ const ACCOUNT = (() => {
       paint();
     }
     async function act(c) {
+      if (c === 'tab') {
+        busy = true; msg = ''; paint(); const ok = await takeTab(); busy = false;
+        if (ok) return location.reload();
+        msg = 'まだ、別のタブで使用中です。'; return paint();
+      }
       if (c === 'retry') {
         busy = true; msg = ''; paint(); let ok = user ? await claim(true) : '';
         if (!ok && user) { // ログインの期限が切れていることがあるので、更新してからもう一度
@@ -211,8 +240,8 @@ const ACCOUNT = (() => {
     if (!sb) return;
     let on = true; const t = setTimeout(() => { if (on) ui.modal(`${ui.cover || ''}<div id="acBody"><p role="status">ログインを確認しています…</p></div>`, 'account gate'); }, 300);
     await boot; on = false; clearTimeout(t);
-    while (!user || away) await open(ui);
+    while (!user || away || dup) await open(ui);
   }
   const safe = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  return { open, gate, release, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
+  return { open, gate, release: () => { dropTab(); return release(); }, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
 })();
