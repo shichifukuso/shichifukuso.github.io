@@ -383,3 +383,6 @@ progress{display:block;width:100%;height:14px;margin:16px 0;accent-color:#17697a
 .home .acbtn{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;text-align:left}.acnm{font-size:20px;overflow-wrap:anywhere}.acno{font-size:14px;opacity:.8}.acnm.set{font-size:14px;color:#a12613;text-decoration:underline}
 #acName label{display:block;margin-top:14px;font-weight:700}#acName input{display:block;width:100%;height:54px;margin-top:6px;padding:0 16px;border:2px solid #b79f85;border-radius:12px;background:#fff;color:#2b1524;font:inherit;font-size:18px;user-select:text;-webkit-user-select:text}#acName input:focus{outline:3px solid #17697a;outline-offset:1px}#acName .go{margin-top:10px}
 .acstop{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#2b1524;color:#fff;font-size:20px;text-align:center}
+/* 前に使ったメールアドレス */
+.acmails{margin-top:10px}.acmails small{display:block;margin-bottom:4px}.acmails span{display:flex;gap:6px;margin-top:6px}
+.acmails button{min-height:48px;border:2px solid #b79f85;border-radius:12px;background:#fff;color:#2b1524;font:inherit;font-size:16px}.acmails button:first-child{flex:1;min-width:0;padding:8px 14px;text-align:left;overflow-wrap:anywhere}.acmails button+button{flex:none;width:48px}

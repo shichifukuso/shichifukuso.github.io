@@ -74,6 +74,12 @@ const ACCOUNT = (() => {
     ls.set(TAB, tab); active = true; return true;
   }
 
+  // ---- 前に使ったメールアドレス ----
+  // ログインできたアドレスだけを、この端末に3つまで覚える。サーバーには送らない
+  const MAILS = 'kacct-mails', mails = () => list(ls.get(MAILS)).filter(m => typeof m === 'string').slice(0, 3);
+  const keepMail = m => { if (m) ls.set(MAILS, JSON.stringify([m, ...mails().filter(x => x !== m)].slice(0, 3))); };
+  const dropMail = m => { const l = mails().filter(x => x !== m); l.length ? ls.set(MAILS, JSON.stringify(l)) : ls.del(MAILS); };
+
   // ---- 接続 ----
   const boot = (async () => {
     if (!sb) return;
@@ -82,7 +88,7 @@ const ACCOUNT = (() => {
     const { data, error } = await Promise.race([sb.auth.getSession(), new Promise(r => setTimeout(r, 6000, { data: {}, error: { name: 'AuthRetryableFetchError' } }))]); user = data.session ? data.session.user : null;
     // 通信できないだけで、ログインは残っているとき。前回のログインのまま遊べるようにする
     if (!user && error && error.name === 'AuthRetryableFetchError') try { const u = JSON.parse(ls.get(KEPT)).user; if (u && u.id === ls.get(OWNER)) user = u; } catch { }
-    if (user) { if (ls.get(OWNER) !== user.id) { ls.del('kacct-pid'); ls.del('kacct-name'); enter(user.id); refresh(); } pid = ls.get('kacct-pid') || ''; name = ls.get('kacct-name') || ''; getPid(); await enterDevice(); }
+    if (user) { if (ls.get(OWNER) !== user.id) { ls.del('kacct-pid'); ls.del('kacct-name'); enter(user.id); refresh(); } pid = ls.get('kacct-pid') || ''; name = ls.get('kacct-name') || ''; if (!mails().includes(user.email)) keepMail(user.email); getPid(); await enterDevice(); }
     else if (ls.get(OWNER)) signedOut();
     sb.auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT' && user && !leaving) signedOut(); });
     onChange();
@@ -145,7 +151,7 @@ const ACCOUNT = (() => {
       away: () => `<h2>別の端末で使用中です</h2><p>同じアカウントを、別の端末で使っています。その端末を終了するまで、この端末では利用できません。</p><p><b>使用中の端末で</b>「アプリを終了する」を押してから、下のボタンを押してください。ログアウトする必要はありません。</p><p class="note">「アプリを終了する」は、最初の画面の一番下にあります。終了せずに画面を閉じたときは、1分ほど待つと使えます。</p>${m()}<button type="button" class="go" data-c="retry" ${off()}>${busy ? '確認しています…' : 'もう一度確認する'}</button><button type="button" class="go sub" data-c="out" ${off()}>ログアウト</button>`,
       none: () => `<h2>ログイン</h2><p>ログイン機能の設定がまだ終わっていません。ログインしなくても、対局と学習はすべて使えます。</p><button type="button" class="go" data-go="ok">閉じる</button>`,
       mail: () => `<h2>ログイン・新規登録</h2><p>メールアドレスに、ログイン用のコードを送ります。初めての人は、コードを入力すると登録が完了し、12桁のIDが自動で発行されます。パスワードはありません。</p>
-        <form id="acForm" novalidate><label for="acMail">メールアドレス</label><input id="acMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" value="${esc(p ? p.mail : '')}">${m()}<button class="go" ${off()}>${busy ? '送っています…' : 'コードを送る'}</button></form>
+        <form id="acForm" novalidate><label for="acMail">メールアドレス</label><input id="acMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" value="${esc(p ? p.mail : '')}">${mails().length ? `<div class="acmails" role="group" aria-label="前に使ったアドレス"><small>前に使ったアドレス（押すと入ります）</small>${mails().map((v, i) => `<span><button type="button" data-c="pick" data-i="${i}">${esc(v)}</button><button type="button" data-c="forget" data-i="${i}" aria-label="${esc(v)} を候補から消す">×</button></span>`).join('')}</div>` : ''}${m()}<button class="go" ${off()}>${busy ? '送っています…' : 'コードを送る'}</button></form>
         <p class="note">この端末の戦績と学習履歴は、アカウントに引き継ぎます。登録すると、<a href="privacy.html" target="_blank" rel="noopener">個人情報の取り扱い</a>に同意したことになります。</p>`,
       code: () => `<h2>コードを入力</h2><p><b>${esc(p.mail)}</b> にコードを送りました。メールに書かれた数字を入力してください。</p>
         <form id="acForm" novalidate><label for="acCode">ログインコード</label><input id="acCode" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="メールの数字">${m()}<button class="go" ${off()}>${busy ? '確認しています…' : 'ログインする'}</button></form>
@@ -175,7 +181,7 @@ const ACCOUNT = (() => {
       busy = true; msg = ''; paint();
       let data, error; try { ({ data, error } = await sb.auth.verifyOtp({ email: p.mail, token: code, type: 'email' })); } catch (e) { error = e; }
       if (error || !data.user) { busy = false; msg = why(error); const i = $('acCode'); if (i) i.value = ''; return paint(true); }
-      user = data.user; setPending(null); enter(user.id); refresh(); await getPid(); await getName(); await enterDevice();
+      user = data.user; keepMail(p.mail); setPending(null); enter(user.id); refresh(); await getPid(); await getName(); await enterDevice();
       busy = false; step = away ? 'away' : 'done'; paint();
     }
     async function saveName(v) {
@@ -188,7 +194,9 @@ const ACCOUNT = (() => {
       else { name = data || ''; name ? ls.set('kacct-name', name) : ls.del('kacct-name'); msg = name ? `「${name}」で保存しました。` : '名前を消しました。'; const i = $('acNm'); if (i) i.value = name; onChange(); }
       paint();
     }
-    async function act(c) {
+    async function act(c, b) {
+      if (c === 'pick') { $('acMail').value = mails()[b.dataset.i]; msg = ''; paint(); return document.querySelector('#acForm .go').focus(); }
+      if (c === 'forget') { dropMail(mails()[b.dataset.i]); return paint(); }
       if (c === 'tab') {
         busy = true; msg = ''; paint(); const ok = await takeTab(); busy = false;
         if (ok) return location.reload();
@@ -214,7 +222,7 @@ const ACCOUNT = (() => {
       else if (c === 'kill') {
         busy = true; msg = ''; paint(); const { error } = await sb.rpc('delete_my_account');
         if (error) { busy = false; msg = '退会できませんでした。' + why(error); return paint(); }
-        leaving = true; try { await sb.auth.signOut({ scope: 'local' }); } catch { } signedOut(true); leaving = busy = sure = false; p = null; step = 'bye'; paint();
+        leaving = true; dropMail(user.email); try { await sb.auth.signOut({ scope: 'local' }); } catch { } signedOut(true); leaving = busy = sure = false; p = null; step = 'bye'; paint();
       }
     }
     const event2 = t => { const b = document.querySelector('#acBody [data-c=copy]'); if (b) b.textContent = t; };
@@ -231,7 +239,7 @@ const ACCOUNT = (() => {
       const t = e.target.value.normalize('NFKC'), n = t.replace(/\D/g, ''); if (e.target.value !== n) e.target.value = n;
       document.querySelector('#acBody .acmsg').textContent = /[a-z@]/i.test(t) ? 'ここには、メールに届いた数字を入れてください。アドレスを直すときは「アドレスを変える」を押してください。' : '';
     });
-    $('acBody').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b && !b.disabled) act(b.dataset.c); });
+    $('acBody').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b && !b.disabled) act(b.dataset.c, b); });
     const prev = onChange; onChange = () => { prev(); if (step === 'away' && !user && !busy) { step = 'mail'; p = null; msg = 'ログインの期限が切れていました。もう一度ログインしてください。'; paint(); } if (step === 'me' && !busy && document.activeElement !== $('acNm')) paint(); };
     return r.then(() => { onChange = prev; clearInterval(tick); });
   }
