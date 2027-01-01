@@ -35,13 +35,14 @@ const ACCOUNT = (() => {
   const DEV = 'kacct-device', AWAY = 'kacct-away';
   const ss = (v) => { try { if (v === undefined) return sessionStorage.getItem(AWAY) === '1'; v ? sessionStorage.setItem(AWAY, '1') : sessionStorage.removeItem(AWAY); } catch { } return false; };
   const device = () => { let d = ls.get(DEV); if (!/^[0-9a-f]{32}$/.test(d || '')) { d = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); ls.set(DEV, d); } return d; };
+  let failed = null; // 最後に失敗した理由
   async function claim(take) { // 'ok' / 'other' / ''(通信できない、または準備前。遊べるままにする)
     if (!user) return '';
-    try { const { data, error } = await Promise.race([sb.rpc('use_device', { dev: device(), take: !!take }), new Promise(r => setTimeout(r, 6000, { error: {} }))]); return error ? '' : data === 'other' ? 'other' : 'ok'; } catch { return ''; }
+    try { const { data, error } = await Promise.race([sb.rpc('use_device', { dev: device(), take: !!take }), new Promise(r => setTimeout(r, take ? 12000 : 6000, { error: { message: 'timeout' } }))]); failed = error || null; return error ? '' : data === 'other' ? 'other' : 'ok'; } catch (e) { failed = e; return ''; }
   }
   const release = async () => { left = true; clearInterval(watch); if (user && !away) try { await Promise.race([sb.rpc('leave_device', { dev: device() }), new Promise(r => setTimeout(r, 1500))]); } catch { } };
   function guard() {
-    left = false;    clearInterval(watch);
+    left = false; clearInterval(watch);
     const look = async () => { if (!user || away || left || document.hidden) return; if (await claim() === 'other' && user && !away) { away = true; ss(true); clearInterval(watch);
       document.body.insertAdjacentHTML('beforeend', '<div class="acstop" role="alert">別の端末に切り替わりました</div>'); try { VOICE.stop(); BGM.play(null); } catch { }
       location.reload(); } };
@@ -166,8 +167,14 @@ const ACCOUNT = (() => {
     }
     async function act(c) {
       if (c === 'take') {
-        busy = true; msg = ''; paint(); const ok = await claim(true); busy = false;
-        if (ok !== 'ok') { msg = '切り替えられませんでした。接続を確認して、もう一度お試しください。'; return paint(); }
+        busy = true; msg = ''; paint(); let ok = user ? await claim(true) : '';
+        if (ok !== 'ok' && user) { // ログインの期限が切れていることがあるので、更新してからもう一度
+          try { const { error } = await Promise.race([sb.auth.refreshSession(), new Promise(r => setTimeout(r, 8000, {}))]); if (error && error.name !== 'AuthRetryableFetchError' && user) signedOut(); } catch { }
+          if (user) ok = await claim(true);
+        }
+        busy = false;
+        if (!user) { step = 'mail'; p = null; msg = 'ログインの期限が切れていました。もう一度ログインしてください。'; return paint(true); }
+        if (ok !== 'ok') { msg = '切り替えられませんでした。' + (failed && failed.message === 'timeout' ? '通信に時間がかかっています。もう一度お試しください。' : why(failed)); return paint(); }
         away = false; ss(false); guard(); document.querySelector('#acBody').insertAdjacentHTML('beforeend', '<button type="button" data-go="ok" id="acGo" hidden></button>'); $('acGo').click();
       }
       else if (c === 'copy') { try { await navigator.clipboard.writeText(pid); event2('コピーしました'); } catch { event2('コピーできませんでした'); } }
@@ -196,7 +203,7 @@ const ACCOUNT = (() => {
       document.querySelector('#acBody .acmsg').textContent = /[a-z@]/i.test(t) ? 'ここには、メールに届いた数字を入れてください。アドレスを直すときは「アドレスを変える」を押してください。' : '';
     });
     $('acBody').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b && !b.disabled) act(b.dataset.c); });
-    const prev = onChange; onChange = () => { prev(); if (step === 'me' && !busy && document.activeElement !== $('acNm')) paint(); };
+    const prev = onChange; onChange = () => { prev(); if (step === 'away' && !user && !busy) { step = 'mail'; p = null; msg = 'ログインの期限が切れていました。もう一度ログインしてください。'; paint(); } if (step === 'me' && !busy && document.activeElement !== $('acNm')) paint(); };
     return r.then(() => { onChange = prev; clearInterval(tick); });
   }
   // 最初の画面の前に通す。ログインが済むまで戻らない
