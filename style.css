@@ -400,3 +400,13 @@ html,body,body *{touch-action:manipulation}
 .opl{display:grid;gap:8px}.opl div{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;padding:10px 14px;border-radius:12px;background:#ead9bf}.opl strong{text-align:right}.opl small{grid-column:1/-1;font-size:13px}.opl p{grid-column:1/-1;margin:0;font-size:15px}
 @media(max-width:560px){.rv div{flex-wrap:wrap}.rv u{flex-basis:100%;text-align:left;margin:0 0 0 3.2em}}
 @media(max-width:560px){.rvt{flex-wrap:wrap}.rvt button{padding:6px 11px}}
+/* トップ条件 */
+#cdBtn{position:absolute;right:10px;top:62px;z-index:5;min-height:44px;padding:0 14px;border-radius:12px;background:#f6d58a;color:#241624;font:inherit;font-size:14px;font-weight:700}#cdBtn[hidden]{display:none}#cdBtn:focus-visible{outline:3px solid #fff}
+.cdg{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px}.cdg li{display:grid;grid-template-columns:3em 1fr auto 5em;gap:8px;align-items:baseline;padding:7px 12px;border-radius:9px;background:#ead9bf;font-weight:700;font-variant-numeric:tabular-nums}.cdg .me{background:#17697a;color:#fff8ec}.cdg i,.cdg em{font-style:normal}.cdg em{text-align:right;font-size:14px}.cdg span{min-width:0;overflow-wrap:anywhere}
+.cdr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cdr div{display:grid;justify-items:center;text-align:center;gap:1px;padding:9px 4px;border-radius:12px;background:#fdeecf;border:2px solid #d9b978}.cdr .no{opacity:.6;background:#eee2d2;border-color:#cdbba3}.cdr span{font-size:13px;font-weight:700;overflow-wrap:anywhere}.cdr b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}.cdr small{font-size:13px}
+.cdk{display:grid;gap:8px}.cdk div{display:grid;grid-template-columns:6em 1fr;gap:2px 10px;padding:10px 14px;border-radius:12px;background:#ead9bf}.cdk b{grid-row:span 2;overflow-wrap:anywhere}.cdk strong{font-size:17px;color:#a12613}
+@media(max-width:560px){.cdr{grid-template-columns:repeat(2,minmax(0,1fr))}#cdBtn{top:58px}}
+#yomi .yr{padding:6px 0 8px}#yomi .yr>p:first-child{display:flex;justify-content:space-between;align-items:baseline}#yomi .yr b{font-size:15px;color:#f6d58a}#yomi .yr strong{font-size:17px}#yomi .yr i{display:block;height:8px;border-radius:4px;background:#51466f;overflow:hidden}#yomi .yr s{display:block;height:100%;background:#f6d58a}
+@media(max-height:760px){#yomi .yr i,#yomi .yr .yt{display:none}#yomi .yr{padding:2px 0 4px}}
+@media(max-width:560px){.replay #info .kd{display:none}}
+@media(min-width:1000px) and (max-height:760px){.replay #app:not(.broad) #yomi{max-height:calc(100vh - 385px)}}

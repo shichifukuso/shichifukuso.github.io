@@ -178,6 +178,7 @@
     // 読みヒントの間は、答え合わせをするまで相手の手牌を伏せる
     const open = opt.open || (!rp ? [] : cfg.yomi === '1' ? yo.stage > 1 ? [yo.p || YOMI.focus(g)] : [] : cfg.rpOpen === '1' ? [1, 2, 3] : []);
     $('info').innerHTML = `<span>ドラ</span><span class="d">${[0, 1, 2, 3, 4].map(i => tile(i < g.doraN ? g.doraInd[i] : null)).join('')}</span><span class="kd">${kindName(g.rounds)}</span><span>${g.honba}本場</span><span>供託 ${g.sticks}</span>`;
+    $('cdBtn').hidden = !COND.isLast(g) || (rp && rp.steps[rp.k] && rp.steps[rp.k].type === 'result') || g.turn < 0;
     const deep = cfg.skDim === '1'; $('app').classList.toggle('deep', deep);
     $('seats').innerHTML = deep ? seats3(open) : g.ps.map((q, p) => {
       const rows = [[], [], []]; let n = 0, sideNext = false;
@@ -532,6 +533,18 @@
       return;
     }
   }
+  // ---- トップ条件 ----
+  function condHtml() {
+    const c = COND.make(g), name = p => ART.names[p], ts = w => w.pay.child === w.pay.parent || g.dealer === 0 ? `${w.pay.child}オール` : `${w.pay.child}・${w.pay.parent}`;
+    const cell = (x, t) => `<div${x.need ? '' : ' class="no"'}><span>${x.from === null ? 'ツモ' : name(x.from) + 'から'}</span>${x.need ? `<b>${x.from === null ? ts(x.need) : x.need.pts + '点'}</b><small>${x.need.name}${t === 1 && x.s[0] < 30000 ? '※' : ''}</small>` : '<b>届かない</b>'}</div>`;
+    const short = c.rows.some(r => r.target === 1 && r.list.some(x => x.need && x.s[0] < 30000));
+    const gap = `<ol class="cdg">${c.gaps.map((x, i) => `<li class="${x.p ? '' : 'me'}"><i>${i + 1}位</i><span>${name(x.p)}</span><b>${x.score}</b><em>${x.p ? (x.diff > 0 ? '+' : x.diff < 0 ? '−' : '±') + Math.abs(x.diff) : ''}</em></li>`).join('')}</ol>`;
+    const up = c.rows.map(r => `<h3>${r.target}位になる和了</h3><div class="cdr">${r.list.map(x => cell(x, r.target)).join('')}</div>`).reverse().join('');
+    const own = c.now === 1 ? `<h3>いまトップです。抜かれる和了</h3><div class="cdk">${c.chase.map(x => `<div><b>${name(x.p)}</b><span>${x.mine ? `あなたが振り込むと <strong>${x.mine.pts}点</strong>から` : '振り込んでも抜かれません'}</span><span>${x.tsumo ? `ツモなら <strong>${x.p === g.dealer ? x.tsumo.pay.child + 'オール' : x.tsumo.pay.child + '・' + x.tsumo.pay.parent}</strong>から` : 'ツモでは抜かれません'}</span></div>`).join('')}</div>` : '';
+    return `<h2>トップ条件</h2><p class="note">${g.roundName}${g.honba ? ` ${g.honba}本場` : ''}・供託${g.sticks}本。本場と供託も数えて、よく出る形の中でいちばん小さい和了を出しています。自分のリーチ棒は、和了れば戻るので数えていません。</p>${gap}${up}${own}
+      ${short ? '<p class="note">※ トップになっても30000点に届かないので、対局は続きます。</p>' : ''}${c.dealer ? '<p class="note">あなたは親です。和了ってトップで30000点以上なら終わり、そうでなければ連荘します。</p>' : ''}<button type="button" class="go" data-go="ok">閉じる</button>`;
+  }
+  $('cdBtn').onclick = () => { if (!$('modal').hidden || !g || !g.ps) return; if (rp) play(false); snd('click'); modal(condHtml()); };
   $('menuBtn').onclick = () => { if (!$('modal').hidden) return; if (rp) home(true); else menu(); };
 
   // ---- 戦績 ----
@@ -683,7 +696,8 @@
     const p = yo.p || YOMI.focus(g), l = YOMI.hints(rp.steps, rp.k, p, { off: yomiOff() }), T = yo.stage > 1 ? YOMI.truth(rp.steps, rp.k, p) : null, ks = a => a.map(k => tile(k * 4 + 1)).join('');
     const ans = T && (T.waits.length ? `<div class="ya"><b>聴牌</b><span>待ち</span>${ks(T.waits)}${T.furiten ? '<em>フリテン</em>' : ''}</div>` : `<div class="ya"><b>${T.ready ? `まだ${T.shanten}向聴` : 'まだ切っていません'}</b><span>待ちがないので、当たり外れはつけません。</span></div>`);
     const mark = h => { const r = T && YOMI.judge(h.rule, h, T); return !T || r === null ? '' : `<em class="${r ? 'ok' : 'ng'}">${r ? '当たり' : '外れ'}</em>`; };
-    box.innerHTML = `<div class="yh" role="group" aria-label="読む相手">${[1, 2, 3].map(i => `<button type="button" data-p="${i}" aria-pressed="${i === p}">${REL[i]}${g.ps[i].riichi ? '<i>立直</i>' : ''}</button>`).join('')}<button type="button" data-y="list" class="yl">法則</button></div>`
+    const rd = YOMI.ready(g, p), rl = `<div class="yr"><p><b>聴牌の見込み</b>${yo.stage ? `<strong>${rd.pct ? '約' + rd.pct + '%' : 'ほぼなし'}</strong>` : ''}</p>${yo.stage ? `<i><s style="width:${rd.pct}%"></s></i><p class="yt">${rd.why}</p>` : '<p>鳴きの数、巡目、ツモ切りの続き方から考えてみましょう。</p>'}</div>`;
+    box.innerHTML = `<div class="yh" role="group" aria-label="読む相手">${[1, 2, 3].map(i => `<button type="button" data-p="${i}" aria-pressed="${i === p}">${REL[i]}${g.ps[i].riichi ? '<i>立直</i>' : ''}</button>`).join('')}<button type="button" data-y="list" class="yl">法則</button></div>` + rl
       + (l.length ? l.map(h => `<div class="yi"><p><b>${h.rule.name}</b><small>${h.rule.strong}</small>${mark(h)}</p>${yo.stage ? `<div>${ks(h.kinds)}<span>${h.rule.group === 'safe' ? h.rule.strong === '確定' ? 'は安全' : 'は比較的安全' : 'のあたりが待ちの候補'}</span></div><p class="yt">${h.text}</p>` : `<p>${h.rule.look}</p>`}</div>`).join('') : '<p>この場面で当てはまる法則はありません。</p>')
       + (ans || '') + (yo.stage < 2 ? `<button type="button" class="yn" data-y="next">${yo.stage || !l.length ? '相手の手牌を見る' : '読みを見る'}</button>` : '');
     markTiles(yo.stage ? l.flatMap(h => h.marks) : []);
