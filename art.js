@@ -46,5 +46,5 @@ const ART = (() => {
     [...Array(34).keys()].map(k => `<symbol id="f${k}" viewBox="0 0 60 80">${face(k)}</symbol>`).join('') +
     [4, 13, 22].map(k => `<symbol id="f${k}r" viewBox="0 0 60 80">${face(k, true)}</symbol>`).join('') + '</defs></svg>';
 
-  return { defs, avatar: (p, bg = true) => CAST.pic(CAST.seat[p], bg), names: { get 0() { return CAST.name(0); }, get 1() { return CAST.name(1); }, get 2() { return CAST.name(2); }, get 3() { return CAST.name(3); } } };
+  return { defs, avatar: (p, bg = true) => CAST.pic(CAST.seat[p], bg), names: { get 0() { return CAST.name(0).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }, get 1() { return CAST.name(1); }, get 2() { return CAST.name(2); }, get 3() { return CAST.name(3); } } };
 })();

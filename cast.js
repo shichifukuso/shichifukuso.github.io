@@ -83,5 +83,5 @@ const CAST = (() => {
   const set = ids => { ids.forEach((k, i) => { if (list[k]) seat[i] = k; }); };
   const pic = (k, bg = true) => `<svg viewBox="0 0 100 100" aria-hidden="true">${bg ? `<rect width="100" height="100" fill="${list[k].bg}"/><path d="M0 0H70L20 100H0Z" fill="#fff" opacity=".16"/>` : ''}${list[k].svg}</svg>`;
   const pick = (k, type) => { const l = list[k].say[type]; return Array.isArray(l) ? l[Math.random() * l.length | 0] : l; };
-  return { list, keys, seat, set, pic, pick, of: p => list[seat[p]], name: p => p ? list[seat[p]].name : 'あなた' };
+  return { list, keys, seat, set, pic, pick, of: p => list[seat[p]], name: p => p ? list[seat[p]].name : typeof ACCOUNT !== 'undefined' && ACCOUNT.name || 'あなた' };
 })();

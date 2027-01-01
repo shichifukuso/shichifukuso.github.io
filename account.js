@@ -145,7 +145,7 @@ const ACCOUNT = (() => {
     if (!user && p && !dup) step = 'code';
     const m = () => `<p class="acmsg" role="alert">${esc(msg)}</p>`, off = () => busy ? 'disabled' : '';
     const idCard = () => `<div class="acid"><small>あなたのID</small><b>${pid ? show(pid) : '取得しています…'}</b>${pid ? '<button type="button" data-c="copy">コピー</button>' : ''}</div>`;
-    const nameForm = go => `<form id="acName" novalidate><label for="acNm">ユーザー名（12文字まで）</label><input id="acNm" type="text" autocomplete="nickname" maxlength="24" value="${esc(name)}" placeholder="例: 七福太郎">${m()}<button class="go" ${off()}>${busy ? '保存しています…' : go}</button></form>`;
+    const nameForm = go => `<form id="acName" novalidate><label for="acNm">ユーザー名（12文字まで・ほかの人と同じ名前は使えません）</label><input id="acNm" type="text" autocomplete="nickname" maxlength="24" value="${esc(name)}" placeholder="例: 七福太郎">${m()}<button class="go" ${off()}>${busy ? '保存しています…' : go}</button></form>`;
     const V = {
       dup: () => `<h2>別のタブで使用中です</h2><p>「冒険者の雀卓」を、このブラウザの別のタブで開いています。遊べるのは、先に開いたタブだけです。</p><p><b>このタブを閉じて</b>、先に開いたタブで続けてください。このタブで遊ぶときは、先のタブを閉じてから、下のボタンを押してください。</p>${m()}<button type="button" class="go" data-c="tab" ${off()}>${busy ? '確認しています…' : 'もう一度確認する'}</button>`,
       away: () => `<h2>別の端末で使用中です</h2><p>同じアカウントを、別の端末で使っています。その端末を終了するまで、この端末では利用できません。</p><p><b>使用中の端末で</b>「アプリを終了する」を押してから、下のボタンを押してください。ログアウトする必要はありません。</p><p class="note">「アプリを終了する」は、最初の画面の一番下にあります。終了せずに画面を閉じたときは、1分ほど待つと使えます。</p>${m()}<button type="button" class="go" data-c="retry" ${off()}>${busy ? '確認しています…' : 'もう一度確認する'}</button><button type="button" class="go sub" data-c="out" ${off()}>ログアウト</button>`,
@@ -190,7 +190,7 @@ const ACCOUNT = (() => {
       busy = true; msg = ''; paint();
       let data, error; try { ({ data, error } = await sb.rpc('set_my_name', { new_name: v })); } catch (e) { error = e; }
       busy = false;
-      if (error) msg = error.code === 'PGRST202' ? 'ユーザー名の機能は準備中です。' : why(error);
+      if (error) msg = error.code === 'PGRST202' ? 'ユーザー名の機能は準備中です。' : error.code === '23505' ? `「${v}」は、ほかの人が使っています。別の名前にしてください。` : why(error);
       else { name = data || ''; name ? ls.set('kacct-name', name) : ls.del('kacct-name'); msg = name ? `「${name}」で保存しました。` : '名前を消しました。'; const i = $('acNm'); if (i) i.value = name; onChange(); }
       paint();
     }
@@ -251,5 +251,5 @@ const ACCOUNT = (() => {
     while (!user || away || dup) await open(ui);
   }
   const safe = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  return { open, gate, release: () => { dropTab(); return release(); }, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
+  return { open, gate, get name() { return user ? name : ''; }, release: () => { dropTab(); return release(); }, label: () => user ? `${name ? `<span class="acnm">${safe(name)}</span>` : ''}<span class="acno">ID ${pid ? show(pid) : '…'}</span>${name ? '' : '<span class="acnm set">ユーザー名を決める</span>'}` : 'ログイン・新規登録', set onChange(f) { onChange = f; } };
 })();

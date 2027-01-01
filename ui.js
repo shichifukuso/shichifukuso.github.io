@@ -45,6 +45,7 @@
   };
   const isDora = t => MJ.isRed(t) || (g && g.wall && g.doraInd.some(d => MJ.doraOf(d >> 2) === t >> 2));
   const tile = (t, cls = '') => t === null ? `<i class="t b ${cls}"></i>` : `<i class="t ${cls}" data-k="${t >> 2}">${use(t)}</i>`;
+  const wideName = p => [...CAST.name(p)].reduce((n, c) => n + (c > '\u00ff' ? 2 : 1), 0) > 9 ? ' class="ln"' : ''; // 長い名前は小さくして折り返す
   const tname = t => (MJ.isRed(t) ? '赤' : '') + MJ.NAMES[t >> 2];
   const side = (t, t2) => `<span class="side">${tile(t)}${t2 !== undefined ? tile(t2) : ''}</span>`;
   function meld(m, p) {
@@ -192,7 +193,7 @@
     }).join('');
     $('core').innerHTML = `<div class="c"><b>${g.roundName}</b><span>残り ${g.left}</span></div>` + g.ps.map((q, p) =>
       `<div class="p s${p} ${g.turn === p ? 'on' : ''} ${g.dealer === p ? 'dl' : ''}"><div><i>${MJ.NAMES[g.seatWind(p)]}</i><b>${g.scores[p]}</b></div></div>`).join('');
-    $('people').innerHTML = g.ps.map((q, p) => `<div class="who ${g.turn === p ? 'on' : ''}" style="--a:${geo.a}px;left:${geo.pts[p][0]}px;top:${geo.pts[p][1]}px">${ART.avatar(p)}<span><i>${MJ.NAMES[g.seatWind(p)]}</i>${ART.names[p]}</span></div>`).join('');
+    $('people').innerHTML = g.ps.map((q, p) => `<div class="who ${g.turn === p ? 'on' : ''}" style="--a:${geo.a}px;left:${geo.pts[p][0]}px;top:${geo.pts[p][1]}px">${ART.avatar(p)}<span${wideName(p)}><i>${MJ.NAMES[g.seatWind(p)]}</i>${ART.names[p]}</span></div>`).join('');
     renderHand();
   }
   function canCut(t) {
@@ -557,7 +558,7 @@
   // ---- 牌譜 ----
   let rp = null; // 再生中: { rec, n(局), steps, k(場面), open, timer }
   const handName = s => '東南西北'[(s.round >> 2) % 4] + (s.round % 4 + 1) + '局' + (s.honba ? ` ${s.honba}本場` : '');
-  const resultText = r => r.type === 'win' ? r.wins.map(w => `${ART.names[w.p]} ${w.tsumo ? 'ツモ' : 'ロン'} ${w.gain}点`).join('、') : r.reason;
+  const resultText = r => r.type === 'win' ? r.wins.map(w => `${CAST.name(w.p)} ${w.tsumo ? 'ツモ' : 'ロン'} ${w.gain}点`).join('、') : r.reason;
   async function logBox() {
     const l = [...LOG.list].reverse().filter(r => r.hands.length), row = r => {
       const d = new Date(r.at), me = r.final && r.final.findIndex(x => !x[0]);
