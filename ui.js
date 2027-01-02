@@ -17,19 +17,20 @@
   const snd = k => SOUND.play(k);
   const applyCfg = () => { SKINS.apply(cfg); SOUND.level = { 0: 0, 1: 1, 2: .4 }[cfg.sound] ?? 1; BGM.volume = { 0: 0, 1: .5, 2: .22 }[cfg.bgmv] ?? .5; VOICE.mode = cfg.voice; music(); };
   // ---- BGM ----
-  // おまかせ: 最初の画面、局の進み、リーチに合わせて曲を変える
+  // おまかせ: 最初の画面、局の進み、リーチ、学ぶ画面、牌譜の見直しに合わせて曲を変える
   let scene = 'home', woke = false;
   function tune() {
     if (cfg.bgm === 'none') return null;
-    if (cfg.bgm !== 'auto') return BGM.SONGS[cfg.bgm] ? cfg.bgm : 'tavern';
+    if (cfg.bgm !== 'auto') return BGM.has(cfg.bgm) ? cfg.bgm : 'tavern';
     if (scene === 'home') return 'kingdom';
+    if (scene === 'study' || scene === 'review') return scene;
     if (scene === 'riichi') return 'battle';
     const r = g && g.round || 0;
     return r >= 4 ? (CAST.seat.includes('maou') ? 'throne' : 'castle') : r >= 2 ? 'meadow' : 'tavern';
   }
   function music(s) { if (s) scene = s; if (!woke) return BGM.preload(tune());
     // 作るのに数秒かかるので、リーチの曲と次の局の曲は先に用意しておく
-    BGM.play(tune()).then(() => { if (cfg.bgm === "auto" && cfg.bgmv !== "0") BGM.preload(scene === "home" ? "tavern" : "battle"); });
+    BGM.play(tune()).then(() => { if (cfg.bgm === "auto" && cfg.bgmv !== "0") BGM.preload(scene === "home" ? "tavern" : scene === "play" || scene === "riichi" ? "battle" : null); });
   }
   const wake = () => { SOUND.context(); if (!woke) { woke = true; music(); } };
   for (const t of ['pointerup', 'keydown']) addEventListener(t, wake, true);
@@ -513,8 +514,8 @@
   }
   // ---- 音楽と声 ----
   function audioBox() {
-    const songs = [['auto', 'おまかせ', '場面で曲が変わる'], ['kingdom', '', '晴れやかな行進曲'], ['tavern', '', 'にぎやかな踊りの曲'], ['meadow', '', 'のんびりした笛の曲'], ['castle', '', '静かなワルツ'], ['battle', '', '激しい戦いの曲'], ['throne', '', '重く不気味な曲'], ['none', 'なし', 'BGMを流さない']];
-    const p = modal(`<h2>音楽と声</h2><h3>BGM</h3><div class="sk songs">${songs.map(([k, n, d]) => `<label><input type="radio" id="bgm-${k}" name="bgm" value="${k}" ${cfg.bgm === k ? 'checked' : ''}><span><b>${n || BGM.SONGS[k].name}</b>${d}</span></label>`).join('')}</div>
+    const songs = [['auto', 'おまかせ', '場面で曲が変わる'], ['kingdom', '', '晴れやかな行進曲'], ['tavern', '', 'にぎやかな踊りの曲'], ['meadow', '', 'のんびりした笛の曲'], ['castle', '', '静かなワルツ'], ['battle', '', '激しい戦いの曲'], ['throne', '', '重く不気味な曲'], ['study', '', '落ち着いて学ぶ曲'], ['review', '', '静かに振り返る曲'], ['none', 'なし', 'BGMを流さない']];
+    const p = modal(`<h2>音楽と声</h2><h3>BGM</h3><div class="sk songs">${songs.map(([k, n, d]) => `<label><input type="radio" id="bgm-${k}" name="bgm" value="${k}" ${cfg.bgm === k ? 'checked' : ''}><span><b>${n || BGM.name(k)}</b>${d}</span></label>`).join('')}</div>
       ${radio('bgmv', 'BGMの音量', [['1', 'ふつう'], ['2', '小さめ']])}${radio('voice', '声', [['1', '読み上げ'], ['2', 'ピコピコ音'], ['0', 'なし']])}${radio('sound', '効果音', [['1', 'ふつう'], ['2', '小さめ'], ['0', 'なし']])}
       <p class="note">${VOICE.ready ? '読み上げは、この端末に入っている日本語の声を使います。' : 'この端末では日本語の読み上げが見つからないため、声はピコピコ音になります。'}</p><button type="button" class="go" data-go="ok">決定</button>`);
     $('modal').querySelector('.box').addEventListener('change', e => { if (e.target.name === 'voice') setTimeout(() => voice(0, 'start')); });
@@ -537,7 +538,8 @@
     });
     return p;
   }
-  const studyBox = o => STUDY.open({ modal, tile, meld, snd, esc, ...o });
+  // 学ぶ画面の間だけ学びの曲にして、閉じたら元の曲に戻す
+  const studyBox = async o => { const was = scene; music('study'); try { return await STUDY.open({ modal, tile, meld, snd, esc, ...o }); } finally { music(was); } };
   // ---- 終了 ----
   // 音を止めて画面を閉じる。ブラウザが閉じさせないときは、終了の画面を出す。ログインと対局の続きは残る
   async function quit() {
@@ -651,7 +653,7 @@
     let steps;
     try { steps = await LOG.expand(me.rec, n); } catch { play(false); await modal('<h2>牌譜</h2><p>この局は、ゲームの更新で進行が変わったため再生できません。</p><button type="button" class="go" data-go="ok">閉じる</button>'); if (rp === me) $('rpHand').value = Math.max(0, me.n); return; }
     if (rp !== me) return;
-    me.n = n; me.steps = steps; yo.p = 0; $('rpHand').value = n; g = null; goStep(last ? steps.length - 1 : 0); music('play');
+    me.n = n; me.steps = steps; yo.p = 0; $('rpHand').value = n; g = null; goStep(last ? steps.length - 1 : 0); music('review');
   }
   // 場面 k を出す。1つ進めたときだけ、牌の動きと音をつける
   function goStep(k) {
