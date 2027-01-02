@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('kemono-' + k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem('kemono-' + k) : localStorage.setItem('kemono-' + k, JSON.stringify(v)); } catch { } } };
-  const cfg = Object.assign({ rounds: '4', level: '1', timer: '0', speed: '1', sound: '1', fx: '1', adv: '0', skTable: 'tavern', skBack: 'crest', skFace: 'ivory', skArt: 'photo', skDim: '1', tint: '1', rpOpen: '1', yomi: '0', yomiOff: '', me: 'hero', foes: 'mage,warrior,dragon', bgm: 'auto', bgmv: '1', voice: '1', ver: 2 }, migrate(store.get('cfg')));
+  const cfg = Object.assign({ rounds: '4', level: '1', timer: '0', speed: '1', sound: '1', fx: '1', adv: '0', skTable: 'tavern', skBack: 'crest', skFace: 'ivory', skArt: 'photo', skDim: '1', tint: '1', rpOpen: '1', yomi: '0', yomiOff: '', rest: '0', me: 'hero', foes: 'mage,warrior,dragon', bgm: 'auto', bgmv: '1', voice: '1', ver: 2 }, migrate(store.get('cfg')));
   // 以前の初期の卓と牌の背のままなら、新しい初期値にそろえる(選んだ着せ替えはそのまま)
   function migrate(c) { if (c && !c.ver) { if (c.skTable === 'teal') delete c.skTable; if (c.skBack === 'orange') delete c.skBack; c.ver = 2; } return c; }
   const castCfg = () => [cfg.me, ...cfg.foes.split(',')];
@@ -210,8 +210,8 @@
     }).join('');
     $('core').innerHTML = `<div class="c"><small>${kindName(g.rounds)}</small><b>${g.roundName}</b><span>残り ${g.left}</span></div>` + g.ps.map((q, p) =>
       `<div class="p s${p} ${g.turn === p ? 'on' : ''} ${g.dealer === p ? 'dl' : ''}"><div><i>${MJ.NAMES[g.seatWind(p)]}</i><b>${g.scores[p]}</b></div></div>`).join('');
-    $('people').innerHTML = g.ps.map((q, p) => `<div class="who ${g.turn === p ? 'on' : ''}" style="--a:${geo.a}px;left:${geo.pts[p][0]}px;top:${geo.pts[p][1]}px">${ART.avatar(p)}<span${wideName(p)}><i>${MJ.NAMES[g.seatWind(p)]}</i>${ART.names[p]}</span></div>`).join('');
-    renderHand();
+    $('people').innerHTML = g.ps.map((q, p) => `<div class="who ${g.turn === p ? 'on' : ''}" style="--rim:${CAST.of(p).rim};--a:${geo.a}px;left:${geo.pts[p][0]}px;top:${geo.pts[p][1]}px">${ART.avatar(p)}<span${wideName(p)}><i>${MJ.NAMES[g.seatWind(p)]}</i>${ART.names[p]}</span></div>`).join('');
+    renderHand(); showRest();
   }
   function canCut(t) {
     if (!pending || pending.o.type !== 'self') return false;
@@ -730,6 +730,29 @@
   addEventListener('pointermove', e => { if (!hold || held || hold.mouse || e.pointerId !== hold.id) return; if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 12) holdEnd(); }, true);
   addEventListener('blur', holdEnd); document.addEventListener('visibilitychange', holdEnd);
   addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true); // 離したときに、もう1手動かないようにする
+  // ---- 残り牌 ----
+  // 全部の牌(34種×4枚)を並べ、自分から見えている牌を、持ち主の色で塗る。鳴いた牌は、鳴いた人の色にする
+  const restOn = () => !!rp && cfg.rest === '1' && !$('study').hidden;
+  function showRest() {
+    const box = $('rest'), on = restOn(); box.hidden = !on; $('study').classList.toggle('rest', on);
+    for (const b of $('studyTab').children) b.setAttribute('aria-pressed', b.dataset.r === cfg.rest);
+    if (!on || !g || !g.ps) return;
+    const own = new Map(), put = (t, p) => { if (!own.has(t)) own.set(t, p); };
+    g.ps.forEach((q, p) => { for (const m of q.melds) for (const t of m.tiles) put(t, p); for (const r of q.river) if (!r.called) put(r.t, p); });
+    for (const t of g.tilesOf(0)) put(t, 0);
+    for (const t of g.doraInd) put(t, 4);
+    const kind = k => {
+      const l = [0, 1, 2, 3].map(i => k * 4 + i), at = t => own.has(t) ? own.get(t) : 9, n = l.filter(t => !own.has(t)).length;
+      return `<div class="zk${n ? '' : ' no'}" role="img" aria-label="${MJ.NAMES[k]} 残り${n}枚">${l.sort((a, b) => at(a) - at(b) || a - b).map(t => tile(t, own.has(t) ? 'f f' + own.get(t) : '')).join('')}<b class="zn">${n}</b></div>`;
+    };
+    box.innerHTML = `<div class="zl">${[0, 1, 2, 3].map(p => `<span><i class="f${p}"></i>${['自分', '下家', '対面', '上家'][p]}</span>`).join('')}<span><i class="f4"></i>ドラ表示</span></div>`
+      + [0, 9, 18, 27].map(a => `<div class="zs">${Array.from({ length: a < 27 ? 9 : 7 }, (_, i) => kind(a + i)).join('')}</div>`).join('');
+    g.ps.forEach((q, p) => box.style.setProperty('--r' + p, CAST.of(p).rim));
+    // 欄に全部が収まる大きさにする
+    const b = $('studyBody'), h = b.clientHeight - 24 - box.firstChild.offsetHeight - 4 * 8 - 4 * (16 + 4 * 2);
+    box.style.setProperty('--w', Math.max(17, Math.min((b.clientWidth - 24 - 8 * 3) / 9, h / 16 / 1.36)).toFixed(2) + 'px');
+  }
+  $('studyTab').onclick = e => { const b = e.target.closest('button'); if (!b) return; snd('click'); cfg.rest = b.dataset.r; store.set('cfg', cfg); if (rp) { highlight(null); render(); showYomi(); } };
   // ---- 読みヒント ----
   // 牌譜の見直し中だけ使う。どこを見るか → 読み → 答え合わせ、の3段階で見せる(法則そのものは yomi.js)
   const REL = ['', '下家', '対面', '上家'], yomiOff = () => cfg.yomiOff.split(',').filter(Boolean);
@@ -740,7 +763,7 @@
       for (const e of document.querySelectorAll(`.q.${at}.p${p}[data-k="${m.k}"],.seat.s${p} .${at} .t[data-k="${m.k}"]`)) e.classList.add('hl');
   }
   function showYomi() {
-    const box = $('yomi'); if (!rp || cfg.yomi !== '1' || !g || !g.ps) { box.hidden = true; return; }
+    const box = $('yomi'); if (!rp || restOn() || cfg.yomi !== '1' || !g || !g.ps) { box.hidden = true; return; }
     const s = rp.steps[rp.k]; box.hidden = false;
     if (s.type === 'start' || s.type === 'result') { box.innerHTML = `<p>${s.type === 'start' ? '「≫」で自分の番へ進むと、ヒントが出ます。' : 'この局は終わりです。'}</p>`; return; }
     const p = yo.p || YOMI.focus(g), l = YOMI.hints(rp.steps, rp.k, p, { off: yomiOff() }), T = yo.stage > 1 ? YOMI.truth(rp.steps, rp.k, p) : null, ks = a => a.map(k => tile(k * 4 + 1)).join('');

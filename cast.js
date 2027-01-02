@@ -5,7 +5,7 @@ const CAST = (() => {
   const line = (d, w = 2.2, c = INK) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   const list = {
     hero: {
-      name: 'アルト', title: '見習い勇者', bg: '#7fbfa5', play: 'まっすぐ攻める。危ない牌でも押してくる',
+      name: 'アルト', title: '見習い勇者', bg: '#7fbfa5', rim: '#1fa873', play: 'まっすぐ攻める。危ない牌でも押してくる',
       style: { guard: .6, call: 0 }, voice: { want: ['Reed', 'Eddy', 'Otoya'], male: 1, pitch: 1.2, rate: 1.12, blip: 420 },
       svg: `<path d="M8 104Q12 80 36 76H64Q88 80 92 104Z" fill="#94603a"/><path d="M64 76Q88 80 92 104H72Z" fill="#6d4226"/><path d="M8 104Q10 84 28 78L34 104Z" fill="#b9c4cc"/><path d="M92 104Q90 84 72 78L66 104Z" fill="#8b98a3"/>
         <path d="M18 60Q10 18 50 14Q90 18 82 60Q74 72 70 62H30Q26 72 18 60Z" fill="#b9822c"/><path d="M42 66H58V82H42Z" fill="#dba67c"/>
@@ -17,7 +17,7 @@ const CAST = (() => {
       say: { start: ['よろしくお願いします!', '今日こそ、一位になります!'], riichi: ['ここで決める! リーチ!', '勇気を出して、リーチ!'], pon: 'ポン!', chi: 'チー!', kan: 'カン!', ron: ['ロン! やった!', 'そこだ! ロン!'], tsumo: ['ツモ! 引けた!'], big: ['これが、ぼくの全力だ!'], hurt: ['うわっ、やられた…', 'まだ、あきらめない!'], first: ['やった! ぼくが一位だ!'], last: ['修行して、出直します…'] }
     },
     mage: {
-      name: 'グラン', title: '老魔法使い', bg: '#8f9fd8', play: '守りが堅い。危ないと見ればすぐ引く',
+      name: 'グラン', title: '老魔法使い', bg: '#8f9fd8', rim: '#4a58e6', play: '守りが堅い。危ないと見ればすぐ引く',
       style: { guard: 1.7, call: 0 }, voice: { want: ['Grandpa', 'Otoya', 'Rocko'], male: 1, pitch: .85, rate: .95, blip: 190 },
       svg: `<path d="M6 104Q12 78 38 76H62Q88 78 94 104Z" fill="#4a3f94"/><path d="M62 76Q88 78 94 104H72Z" fill="#332a70"/>
         <path d="M28 44Q26 68 50 72Q74 68 72 44Z" fill="#efc7a0"/><path d="M62 42H72Q74 66 54 72Q68 60 62 42Z" fill="#d39c74" opacity=".6"/>
@@ -30,7 +30,7 @@ const CAST = (() => {
       say: { start: ['ほっほ、お手柔らかにのう。', 'どれ、一局うつとしようか。'], riichi: ['ほっほ、読めたわい。リーチじゃ。', '星が告げておる。リーチじゃ。'], pon: 'ポンじゃ。', chi: 'チーじゃ。', kan: 'カンじゃ。', ron: ['それじゃ。ロン。', 'ロン。見えておったわい。'], tsumo: ['ツモ。計算どおりじゃ。'], big: ['これぞ、大魔法よ!'], hurt: ['むむ、読みちがえたか。', 'ほう、やりおるのう。'], first: ['年の功、というやつじゃな。'], last: ['やれやれ、腰にこたえるわい。'] }
     },
     warrior: {
-      name: 'ベルダ', title: '女戦士', bg: '#e0a267', play: '高い手をねらう。めったに鳴かない',
+      name: 'ベルダ', title: '女戦士', bg: '#e0a267', rim: '#e8731f', play: '高い手をねらう。めったに鳴かない',
       style: { guard: .85, call: -1, dora: 1.7 }, voice: { want: ['Sandy', 'Kyoko', 'O-ren'], male: 0, pitch: .88, rate: 1.1, blip: 300 },
       svg: `<path d="M70 26Q98 30 90 78Q86 92 78 94Q86 66 66 44Z" fill="#8e2424"/><path d="M14 104Q16 82 38 77H62Q84 82 86 104Z" fill="#5d3a34"/>
         <path d="M2 104Q2 80 26 76Q38 80 36 104Z" fill="#c3ccd4"/><path d="M98 104Q98 80 74 76Q62 80 64 104Z" fill="#8a97a3"/>${line('M8 96Q12 86 26 84M92 96Q88 86 74 84', 2.4, '#eef3f6')}
@@ -42,7 +42,7 @@ const CAST = (() => {
       say: { start: ['さあ、かかってきな!', '手加減はしないよ!'], riichi: ['力で押し切る! リーチ!', '覚悟しな! リーチ!'], pon: 'ポン!', chi: 'チー!', kan: 'カンだ!', ron: ['もらった! ロン!', 'ロン! 甘いね!'], tsumo: ['ツモ! どうだい!'], big: ['まとめて、なぎ払うよ!'], hurt: ['ちっ、いい一撃だ。', 'かすり傷さ!'], first: ['あたしの勝ちだね!'], last: ['負けは負けだ。次は勝つよ。'] }
     },
     dragon: {
-      name: 'ピコル', title: 'ちびドラゴン', bg: '#8cc9d9', play: '気まぐれ。ポンやチーをよくする',
+      name: 'ピコル', title: 'ちびドラゴン', bg: '#8cc9d9', rim: '#22b8dd', play: '気まぐれ。ポンやチーをよくする',
       style: { guard: .9, call: 1 }, voice: { want: ['Flo', 'Shelley', 'Kyoko'], male: 0, pitch: 1.75, rate: 1.15, blip: 760 },
       svg: `<path d="M24 82Q2 80 2 52Q14 56 18 64Q22 60 30 66ZM76 82Q98 80 98 52Q86 56 82 64Q78 60 70 66Z" fill="#e8923e"/>
         <path d="M22 104Q22 78 50 76Q78 78 78 104Z" fill="#df5f45"/><path d="M34 104Q34 82 50 82Q66 82 66 104Z" fill="#ffe6b0"/>${line('M36 92H64M35 99H65', 1.8, '#e0b270')}
@@ -55,7 +55,7 @@ const CAST = (() => {
       say: { start: ['わーい! あそぼ、あそぼ!', 'ピコル、まけないもん!'], riichi: ['がおー! リーチ!', 'ひをふくぞー! リーチ!'], pon: 'ポンだもん!', chi: 'チーだもん!', kan: 'カンだもん!', ron: ['ロン! がおーっ!', 'みーつけた! ロン!'], tsumo: ['ツモ! じぶんでとれた!'], big: ['ひっさつ、ドラゴンブレス!'], hurt: ['ふえーん、いたいよう。', 'むー! つぎはかつもん!'], first: ['ピコルが、いちばん!'], last: ['おなかすいて、まけちゃった。'] }
     },
     mush: {
-      name: 'モコ', title: 'きのこの魔物', bg: '#a9c77a', play: 'のんびり穏やか。無理をしない',
+      name: 'モコ', title: 'きのこの魔物', bg: '#a9c77a', rim: '#b4cc22', play: 'のんびり穏やか。無理をしない',
       style: { guard: 1.3, call: -.5 }, voice: { want: ['Shelley', 'Eddy', 'Kyoko'], male: 0, pitch: 1.3, rate: .82, blip: 540 },
       svg: `<path d="M26 104Q28 90 22 72Q50 60 78 72Q72 90 74 104Z" fill="#f7e8cc"/><path d="M62 68L78 72Q72 90 74 104H60Q68 84 62 68Z" fill="#dcc39c"/>
         <path d="M24 84Q12 84 12 94Q18 98 27 92ZM76 84Q88 84 88 94Q82 98 73 92Z" fill="#f0dcb8"/><path d="M28 46Q24 80 50 84Q76 80 72 46Z" fill="#fdf2dc"/><path d="M62 46H72Q76 80 54 84Q72 70 62 46Z" fill="#dcc39c" opacity=".6"/>
@@ -65,7 +65,7 @@ const CAST = (() => {
       say: { start: ['のこのこ… きましたよ。', 'ゆっくり、やりましょうねえ。'], riichi: ['のこのこ… リーチですよ。', 'そろそろ、リーチしますねえ。'], pon: 'ポンですよ。', chi: 'チーですよ。', kan: 'カンですよ。', ron: ['あらあら、ロンですよ。', 'それ、いただきますねえ。ロン。'], tsumo: ['ツモ。はえてきました。'], big: ['ほうし、まんかいです。'], hurt: ['しおしお… しぼみます。', 'あらら、とられちゃった。'], first: ['いちばん、のびました。'], last: ['じめじめしてきます…'] }
     },
     maou: {
-      name: 'ゼルガ', title: '魔王', bg: '#7b4a8c', play: '攻めも守りも手ごわい。CPUの強さが一段上がる（「つよい」では同じ）',
+      name: 'ゼルガ', title: '魔王', bg: '#7b4a8c', rim: '#b04fd0', play: '攻めも守りも手ごわい。CPUの強さが一段上がる（「つよい」では同じ）',
       style: { guard: 1, call: 0, up: 1 }, voice: { want: ['Rocko', 'Otoya', 'Hattori', 'Grandpa'], male: 1, pitch: .45, rate: .92, blip: 110 },
       svg: `<path d="M4 104L10 62Q26 70 34 84H66Q74 70 90 62L96 104Z" fill="#8c1c38"/><path d="M66 84Q74 70 90 62L96 104H70Z" fill="#5c1028"/><path d="M34 84L50 100L66 84L70 104H30Z" fill="#2c1a34"/>
         <path d="M22 40Q14 84 30 88L34 60ZM78 40Q86 84 70 88L66 60Z" fill="#241a33"/>
