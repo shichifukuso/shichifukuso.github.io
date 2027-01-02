@@ -693,6 +693,28 @@
     const id = { ArrowLeft: 'rpPrev', ArrowRight: 'rpNext', ArrowUp: 'rpBack', ArrowDown: 'rpFwd' }[e.key];
     if (id) { e.preventDefault(); if (!$(id).disabled) $(id).click(); }
   });
+  // 押し続けると連続で動かす。＜ ＞ ≪ ≫ はそのボタンの動き、ほかのボタンや欄でない場所は「＞」
+  const HOLD = { rpBack: 320, rpPrev: 150, rpNext: 150, rpFwd: 320 }; let hold = null, held = false;
+  function holdEnd() { if (!hold) return; clearTimeout(hold.timer); hold = null; }
+  addEventListener('pointerdown', e => {
+    held = false;
+    if (hold) return holdEnd(); // 2本目の指が触れたら止める(拡大の操作)
+    if (!rp || !$('modal').hidden || e.button || !e.isPrimary) return;
+    const b = e.target.closest('button,a,select,input,summary,[role=button],#yomi'), id = !b || b.closest('#hand') ? 'rpNext' : HOLD[b.id] ? b.id : null;
+    if (!id) return;
+    const me = hold = { id: e.pointerId, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' };
+    const step = () => {
+      if (hold !== me) return;
+      if (!rp || !$('modal').hidden || $(id).disabled) return holdEnd();
+      if (!held) { held = true; play(false); try { document.documentElement.setPointerCapture(me.id); } catch { } } // 押した牌が描き直されても、離したことが分かるようにする
+      ctl[id](); me.timer = setTimeout(step, HOLD[id] * (cfg.speed === '1' ? 1 : .7));
+    };
+    me.timer = setTimeout(step, 400);
+  }, true);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (hold && e.pointerId === hold.id) holdEnd(); }, true);
+  addEventListener('pointermove', e => { if (!hold || held || hold.mouse || e.pointerId !== hold.id) return; if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 12) holdEnd(); }, true);
+  addEventListener('blur', holdEnd); document.addEventListener('visibilitychange', holdEnd);
+  addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true); // 離したときに、もう1手動かないようにする
   // ---- 読みヒント ----
   // 牌譜の見直し中だけ使う。どこを見るか → 読み → 答え合わせ、の3段階で見せる(法則そのものは yomi.js)
   const REL = ['', '下家', '対面', '上家'], yomiOff = () => cfg.yomiOff.split(',').filter(Boolean);
