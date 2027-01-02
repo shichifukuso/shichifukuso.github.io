@@ -909,7 +909,7 @@
       const s = store.get('game');
       const a = toLog === true ? 'log' : await modal(`${cover()}
         <div class="in"><h1>冒険者の雀卓</h1><p>勇者も魔王も、今夜は同じ卓。CPU3人と打つ四人打ち麻雀です。</p><button type="button" class="acbtn" id="acBtn" data-go="account">${ACCOUNT.label()}</button>
-        ${radio('rounds', '対局', [['4', '東風戦'], ['8', '半荘戦']])}${radio('level', 'CPUの強さ', [['0', 'やさしい'], ['1', 'ふつう'], ['2', 'つよい']])}${radio('timer', '持ち時間', [['0', 'なし'], ['1', '5+20秒']])}
+        ${radio('rounds', '対局', [['4', '東風戦'], ['8', '半荘戦']])}${radio('level', 'CPUの強さ', [['0', 'やさしい'], ['1', 'ふつう'], ['2', 'つよい']])}${radio('timer', '持ち時間', [['0', 'なし'], ['1', '5+20秒']])}${radio('speed', '進む速さ', [['1', 'ふつう'], ['0', '速い']])}
         ${s ? `<button type="button" class="go" data-go="cont">続きから(この局の最初から)</button>` : ''}<button type="button" class="go ${s ? 'sub' : ''}" data-go="new">新しく対局する</button><button type="button" class="go learn" data-go="study">学ぶ<small>ルール・点数計算・問題・学習履歴</small></button><div class="two six"><button type="button" class="go sub" data-go="cast">キャラクター</button><button type="button" class="go sub" data-go="audio">音楽と声</button><button type="button" class="go sub" data-go="skins">着せ替え</button><button type="button" class="go sub" data-go="stats">戦績</button><button type="button" class="go sub" data-go="log">牌譜</button><button type="button" class="go sub" data-go="arena">AI対戦</button><button type="button" class="go sub" data-go="rules">ルールと役</button></div><button type="button" class="go sub quit" data-go="quit">アプリを終了する</button></div>`, 'home');
       toLog = false;
       if (a === 'quit') return quit();
