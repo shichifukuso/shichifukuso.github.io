@@ -59,28 +59,43 @@
   // ---- 配置 ----
   const TILT = 24 * Math.PI / 180;
   // 横長の画面: 卓を画面いっぱいに広げ、左右の手牌を外へ出し、顔をそれぞれの手牌の横に置く。入らない大きさなら null
-  function broad(W, H) {
-    const hw = Math.min(100, H * .092, (W - 256) / 14.35), bot = 12 + hw * 1.64, th = 30 * Math.PI / 180, D = 2.1;
+  function broad(W, H, rv) { // rv: 右に検討の欄がある牌譜の画面
+    const hw = Math.min(100, H * .092, (W - (rv ? 24 : 256)) / 14.35), bot = 12 + hw * 1.64, th = 30 * Math.PI / 180, D = 2.1;
     const off = y => { const Y = (y - 50) / 100; return Y * Math.cos(th) * D / (D - Y * Math.sin(th)); }, zoom = y => D / (D - (y - 50) / 100 * Math.sin(th));
-    const S = (H - bot - 20) / (off(93.5) - off(4)), u = S / 100, cx = W / 2, cy = 12 - S * off(4), ex = Math.min(30, W * .37 / u - 43);
+    const S = (H - bot - 20) / (off(93.5) - off(4)), u = S / 100, cx = W / 2, cy = 12 - S * off(4), ex = rv ? Math.max(0, Math.min(30, W * .37 / u - 43)) : Math.min(30, W * .37 / u - 43);
     const proj = (x, y) => [cx + (x - 50) * u * zoom(y), cy + S * off(y)];
     const edge = y => proj(97 + ex, y)[0], dw = Math.max(22, Math.min(40, W * .019)), info = 62 + 1.36 * dw;
     // 左右の顔は、左上のドラ表示より下に置く
     let a = Math.min(124, H * .125), ye = 30; const low = () => { while (proj(50, ye)[1] < info + a / 2 + 18 && ye < 60) ye++; };
-    low(); a = Math.min(a, W - edge(ye) - 24);
-    if (hw < 40 || ex < 13 || a < 54 || H < 640) return null;
+    low(); a = Math.min(a, W - edge(ye) - 24); const inn = rv && a < 54; // 卓の外に顔を置く幅がなければ、卓の上の空き場所に置く
+    if (hw < 40 || !rv && (ex < 13 || a < 54) || H < 640) return null;
     wide = true;
     const app = $('app'), side = Math.min(W - a / 2 - 10, edge(ye) + a / 2 + 14), y1 = proj(50, ye)[1], me = proj(26.5, 88)[0];
     app.style.setProperty('--w', hw + 'px'); app.style.setProperty('--ex', ex); app.style.setProperty('--dw', dw + 'px');
     Object.assign($('table').style, { width: S + 'px', height: S + 'px', left: cx - S / 2 + 'px', top: cy - S / 2 + 'px', transform: `perspective(${S * D}px) rotateX(30deg)` });
     $('table').style.setProperty('--u', u);
-    const pts = [[me, H - bot - a / 2 - 20], [side, y1], [proj(88, 8)[0] + a / 2 + 6, a / 2 + 20], [W - side, y1]];
-    $('people').className = ''; $('dock').style.left = me + a / 2 + 14 + 'px';
+    if (inn) a = S * .09;
+    const pts = inn ? [proj(28.2, 77.5), proj(77.5, 72.4), proj(71.8, 22.5), proj(22.5, 27.4)] : [[me, H - bot - a / 2 - 20], [side, y1], [proj(88, 8)[0] + a / 2 + 6, a / 2 + 20], [W - side, y1]];
+    if (rv && !inn) { // 幅が狭いので、対面の顔は右上の角、下家の顔はその下に置き、下家の手牌に重ねない
+      let y = ye; while (proj(50, y)[1] < a * 1.5 + 54 && y < 60) y++;
+      pts[1] = [Math.min(W - a / 2 - 10, edge(y) + a / 2 + 14), proj(50, y)[1]]; pts[2] = [W - a / 2 - 10, a / 2 + 12];
+    }
+    $('people').className = inn ? 'in' : ''; $('dock').style.left = inn ? '12px' : me + a / 2 + 14 + 'px';
     return { a, pts, ex, tab: { S, cx, cy, D, th }, foot: { x: 50, y: 50 + 100 * D * Math.sin(th), z: 100 * D * Math.cos(th) }, say: [proj(50, 80), proj(80, 50), proj(50, 20), proj(20, 50)] };
   }
+  // 牌譜の画面が広いときは、右に検討の欄を置く。幅は 1/4〜1/3 で、手牌が元の大きさで入る範囲でいちばん広くする
+  function panel() {
+    const on = !!rp && innerWidth >= 1000, box = $('study');
+    if (on) { const W = innerWidth, H = innerHeight - 60, hw = Math.min(100, H * .092, (W - 256) / 14.35); document.body.style.setProperty('--pw', Math.round(Math.max(W / 4, Math.min(W / 3, W - hw * 14.35 - 24))) + 'px'); }
+    if (on === !box.hidden) return on;
+    box.hidden = !on; document.body.classList.toggle('wide', on);
+    if (on) { $('studyTop').append($('toggles'), $('cdBtn'), $('menuBtn')); $('studyBody').prepend($('adv'), $('yomi')); }
+    else { $('side').prepend($('yomi')); $('side').append($('adv')); $('app').append($('toggles')); $('top').append($('menuBtn'), $('cdBtn')); }
+    return on;
+  }
   function layout() {
-    const W = $('app').clientWidth, H = $('app').clientHeight;
-    const big = broad(W, H); $('app').classList.toggle('broad', !!big);
+    const rv = panel(), W = $('app').clientWidth, H = $('app').clientHeight;
+    const big = broad(W, H, rv); $('app').classList.toggle('broad', !!big);
     if (big) { geo = big; if (g && g.ps) render(); return; }
     $('app').style.setProperty('--ex', 0);
     wide = W > H * 1.2;
@@ -237,13 +252,14 @@
     }
     await p;
   }
+  let lesson = false;
   const advise = () => {
     const me = pending; if (!me) return;
     me.adv = null; me.wait = false;
-    if (cfg.adv !== '1') return;
+    if (!lesson) return; // 対局中は出さない。チュートリアルの後の練習だけ出す
     if (!CPU.looks(g, 2)) { me.adv = CPU.advise(g, 0, me.o); return; }
     me.wait = true;
-    BRAIN.advise(g, 0, me.o).then(a => { if (pending !== me || cfg.adv !== '1') return; me.adv = a; me.wait = false; if (!me.sub && !riichiMode) markRec(); renderHand(); });
+    BRAIN.advise(g, 0, me.o).then(a => { if (pending !== me) return; me.adv = a; me.wait = false; if (!me.sub && !riichiMode) markRec(); renderHand(); });
   };
   function markRec() {
     const o = pending.o, t = pending.adv.act.type, e = document.querySelector(`#acts [data-a="${o.type === 'call' && t === 'kan' ? 'mkan' : t}"]`);
@@ -324,7 +340,6 @@
       if (base <= 0 && bank <= 0) timeout();
     }, 1000);
   }
-  function startClockPaint() { if (cfg.timer === '1') startClock(); }
   function timeout() {
     const o = pending.o;
     if (o.type === 'call') return answer({ type: 'pass' });
@@ -406,7 +421,7 @@
   $('tgAdv').setAttribute('aria-pressed', cfg.adv === '1');
   $('tgAdv').onclick = () => {
     cfg.adv = cfg.adv === '1' ? '0' : '1'; store.set('cfg', cfg); $('tgAdv').setAttribute('aria-pressed', cfg.adv === '1');
-    if (pending) { advise(); drawActs(pending.sub); startClockPaint(); renderHand(); } else if (rp) goStep(rp.k);
+    if (rp) goStep(rp.k);
   };
   // 捨て牌の色分け(ツモ切りを薄いグレーにする)
   $('tgTint').setAttribute('aria-pressed', cfg.tint === '1');
@@ -623,13 +638,13 @@
     pending = null; sel = null; riichiMode = false; $('acts').innerHTML = ''; $('fx').innerHTML = '';
     CAST.set(rec.cast.length === 4 && rec.cast.every(k => CAST.list[k]) ? rec.cast : castCfg());
     rp = { rec, n: -1, steps: [], k: 0, timer: 0 };
-    document.body.classList.add('replay'); $('rbar').hidden = false; $('menuBtn').textContent = '牌譜を閉じる';
+    document.body.classList.add('replay'); $('rbar').hidden = false; $('menuBtn').textContent = '牌譜を閉じる'; g = null; layout();
     $('rpHand').innerHTML = rec.hands.map((h, i) => `<option value="${i}">${handName(h.s)}　${esc(h.x)}</option>`).join('');
     await openHand(0);
   }
   function closeReplay() {
     if (!rp) return;
-    clearTimeout(rp.timer); rp = null; $('yomi').hidden = true; document.body.classList.remove('replay'); $('rbar').hidden = true; $('menuBtn').textContent = 'メニュー';
+    clearTimeout(rp.timer); rp = null; $('yomi').hidden = true; document.body.classList.remove('replay'); $('rbar').hidden = true; $('menuBtn').textContent = 'メニュー'; layout();
   }
   async function openHand(n, last) {
     const me = rp; if (!me || n < 0 || n >= me.rec.hands.length) return;
@@ -700,7 +715,7 @@
     held = false;
     if (hold) return holdEnd(); // 2本目の指が触れたら止める(拡大の操作)
     if (!rp || !$('modal').hidden || e.button || !e.isPrimary) return;
-    const b = e.target.closest('button,a,select,input,summary,[role=button],#yomi'), id = !b || b.closest('#hand') ? 'rpNext' : HOLD[b.id] ? b.id : null;
+    const b = e.target.closest('button,a,select,input,summary,[role=button],#yomi,#study'), id = !b || b.closest('#hand') ? 'rpNext' : HOLD[b.id] ? b.id : null;
     if (!id) return;
     const me = hold = { id: e.pointerId, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' };
     const step = () => {
@@ -854,8 +869,8 @@
   }
 
   // ---- 対局 ----
-  function start(saved) {
-    closeReplay();
+  function start(saved, practice) {
+    closeReplay(); lesson = !!practice;
     pending = null; sel = null; riichiMode = false; $('acts').innerHTML = ''; $('fx').innerHTML = '';
     const level = saved ? saved.level ?? 1 : +cfg.level;
     if (saved && Array.isArray(saved.cast)) CAST.set(saved.cast);
@@ -918,8 +933,8 @@
       if (a === 'arena') { await arenaBox(); continue; }
       if (a === 'study') {
         if (await studyBox({ play: true, saved: !!s }) !== 'tryout') continue;
-        Object.assign(cfg, { level: '0', rounds: '4', adv: '1' }); store.set('cfg', cfg); $('tgAdv').setAttribute('aria-pressed', true);
-        return start(null);
+        Object.assign(cfg, { level: '0', rounds: '4' }); store.set('cfg', cfg);
+        return start(null, true);
       }
       if (a === 'stats') { await statsBox(); continue; }
       if (a === 'cast') { await castBox(); continue; }
@@ -930,7 +945,7 @@
       return start(a === 'cont' ? s : null);
     }
   }
-  new ResizeObserver(layout).observe($('app'));
+  new ResizeObserver(layout).observe($('app')); addEventListener('resize', layout);
   ACCOUNT.onChange = () => { if ($('acBtn')) $('acBtn').innerHTML = ACCOUNT.label(); };
   layout(); home(); STATS.connect(); STUDY.connect(); LOG.connect();
   window.KEMONO = { get g() { return g; }, get pending() { return pending; }, answer, start, layout };

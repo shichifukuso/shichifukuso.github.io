@@ -358,14 +358,9 @@ progress{display:block;width:100%;height:14px;margin:16px 0;accent-color:#17697a
 #yomi .ya{--w:24px;border-top:1px solid #51466088;padding-top:7px}#yomi .ya b{color:var(--gold);margin-right:6px}#yomi .yn{display:block;width:100%;margin-top:6px;background:#7fc4d3;color:#1d1826}
 .ym{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;margin-top:8px;border-radius:12px;background:#f1e2cb;font-size:14px;cursor:pointer}.ym input{width:22px;height:22px;margin:2px 0 0;accent-color:#17697a}.ym b{font-size:16px}.ym small{margin-left:8px;padding:1px 8px;border-radius:6px;background:#6d5a4a;color:#fff;font-weight:700;font-size:12px}
 /* 河を隠さないように、広い画面では卓の右下の外へ、狭い画面では説明を「法則」に譲って低くする */
-@media(min-width:1000px){.replay #yomi{position:fixed;right:12px;bottom:72px;width:clamp(250px,calc(50vw - 330px),330px);max-height:calc(100vh - 480px);min-height:0}.replay.yomi #hand{padding-left:max(12px,calc(50% - var(--w)*7.14 - 130px))}}
 @media(max-width:999px){#yomi .yt{display:none}#yomi .yi>div{padding-bottom:2px}#yomi .yi{padding:4px 0}#yomi .yh{margin-bottom:4px}}
 #yomi .yn{position:sticky;bottom:-2px;box-shadow:0 -6px 8px #1d1826}
-@media(min-width:1000px) and (max-width:1149px){.replay.yomi #app{--w:50px!important}#yomi .yt{display:none}}
 #yomi button{white-space:nowrap}
-@media(min-width:1000px){.replay .broad #yomi{bottom:calc(76px + var(--w)*1.62);max-height:calc(100vh - 380px - var(--w)*1.62)}.replay.yomi .broad #hand{padding-left:calc(50% - var(--w)*7.14)}}
-@media(min-width:1000px) and (max-width:1149px){#yomi .yh button{padding:0 9px}.replay .broad #yomi{max-height:calc(100vh - 330px)}}
-@media(min-width:1000px) and (max-height:820px){.replay .broad #yomi{bottom:222px;max-height:calc(100vh - 370px)}#yomi .yt{display:none}.replay .broad #yomi .yh{margin-bottom:2px}}
 
 .gate{padding:0;overflow:hidden}.gate #acBody{padding:clamp(16px,3vw,28px)}
 .gate .cover{height:min(28vh,260px)}
@@ -407,9 +402,20 @@ html,body,body *{touch-action:manipulation}
 .cdk{display:grid;gap:8px}.cdk div{display:grid;grid-template-columns:6em 1fr;gap:2px 10px;padding:10px 14px;border-radius:12px;background:#ead9bf}.cdk b{grid-row:span 2;overflow-wrap:anywhere}.cdk strong{font-size:17px;color:#a12613}
 @media(max-width:560px){.cdr{grid-template-columns:repeat(2,minmax(0,1fr))}#cdBtn{top:58px}}
 #yomi .yr{padding:6px 0 8px}#yomi .yr>p:first-child{display:flex;justify-content:space-between;align-items:baseline}#yomi .yr b{font-size:15px;color:#f6d58a}#yomi .yr strong{font-size:17px}#yomi .yr i{display:block;height:8px;border-radius:4px;background:#51466f;overflow:hidden}#yomi .yr s{display:block;height:100%;background:#f6d58a}
-@media(max-height:760px){#yomi .yr i,#yomi .yr .yt{display:none}#yomi .yr{padding:2px 0 4px}}
+@media(max-height:760px) and (max-width:999px){#yomi .yr i,#yomi .yr .yt{display:none}#yomi .yr{padding:2px 0 4px}}
 @media(max-width:560px){.replay #info .kd{display:none}}
-@media(min-width:1000px) and (max-height:760px){.replay #app:not(.broad) #yomi{max-height:calc(100vh - 385px)}}
 /* Claudeの解説 */
 #coachBtn{display:block;width:100%;min-height:44px;margin-top:8px;border-radius:10px;background:#f6d58a;color:#241624;font:inherit;font-weight:700;pointer-events:auto}#coachBody p{line-height:1.9}#coachBody .note{line-height:1.6}
 #rbar button,.replay #hand button,.replay #app{-webkit-touch-callout:none}
+/* 対局中は、アドバイスと色分けの切り替えを出さない */
+body:not(.replay) :is(#tgAdv,#tgTint){display:none}
+/* 牌譜の検討の欄(広い画面)。卓と手牌は左に寄せる */
+#study{position:fixed;right:0;top:0;bottom:60px;width:var(--pw);z-index:4;display:flex;flex-direction:column;background:#1d1826;border-left:2px solid #51466088}#study[hidden]{display:none}
+.replay.wide #app{width:calc(100% - var(--pw))}
+#studyTop{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:2px solid #51466088}
+#studyTop #toggles{display:contents}#studyTop button{position:static;flex:1 1 auto;min-height:44px;padding:0 10px;border-radius:10px;font-size:14px}#studyTop #toggles button{background:#3b3249}#studyTop #toggles [aria-pressed=true]{background:var(--gold)}
+#studyBody{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+#studyBody #adv,#studyBody #yomi{flex:none;width:auto;max-width:none;max-height:none;font-size:15px}#studyBody #yomi .yn{position:static;box-shadow:none}
+.replay.wide .broad #dock{right:12px}
+#studyNote{margin:0;font-size:14px;line-height:1.6;color:#cfc4dc}#adv:not([hidden])~#studyNote,#yomi:not([hidden])~#studyNote{display:none}
+#studyTop #menuBtn{background:none;border:2px solid #6d5f86}
